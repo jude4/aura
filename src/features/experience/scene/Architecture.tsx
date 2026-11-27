@@ -1,7 +1,7 @@
 import type { ThreeElements } from "@react-three/fiber";
-import { Clone, useGLTF } from "@react-three/drei";
+import { Clone, RoundedBox, useGLTF } from "@react-three/drei";
 import { useLayoutEffect, useRef } from "react";
-import { AdditiveBlending, type InstancedMesh, Matrix4, Quaternion, Vector3 } from "three";
+import { AdditiveBlending, DoubleSide, type InstancedMesh, Matrix4, Quaternion, Shape, Vector3 } from "three";
 
 import { assetUrl } from "@/lib/assets";
 
@@ -25,6 +25,8 @@ export type ArchitectureMaterials = {
 const metal: Finish = { color: "#302d28", metalness: 0.44, roughness: 0.43 };
 const char: Finish = { color: "#242322", roughness: 0.95 };
 const brass: Finish = { color: "#9d744b", metalness: 0.66, roughness: 0.46 };
+const brushedBronze: Finish = { color: "#5a4b37", metalness: 0.72, roughness: 0.48 };
+const lampStrip: Finish = { color: "#e3ca9a", emissive: "#e3b276", emissiveIntensity: 1.35 };
 
 function Block({ position, dimensions, finish, castShadow = true }: BlockProps) {
   return (
@@ -86,6 +88,20 @@ const wallSlats: Instance[] = Array.from({ length: 24 }, (_, index) => ({
   dimensions: [0.105, 6.16, 0.073],
 }));
 
+const librarySlats: Instance[] = Array.from({ length: 27 }, (_, index) => {
+  const x = 3.49 + index * 0.077;
+  const flank = x < 3.80 || x > 5.32;
+  return {
+    position: [x, flank ? 3.07 : 4.99, -4.05],
+    dimensions: [0.042, flank ? 6.14 : 2.36, 0.112],
+  };
+});
+
+const balconyJoists: Instance[] = Array.from({ length: 29 }, (_, index) => ({
+  position: [4.98, 3.605, -3.38 + index * 0.20],
+  dimensions: [1.12, 0.048, 0.179],
+}));
+
 function Glazing({ width, bays }: { width: number; bays: number }) {
   const interval = width / bays;
 
@@ -98,12 +114,38 @@ function Glazing({ width, bays }: { width: number; bays: number }) {
         </group>
       ))}
       <Block position={[0, 0.066, 0]} dimensions={[width, 0.132, 0.19]} finish={metal} />
-      <Block position={[0, 3.59, 0]} dimensions={[width, 0.096, 0.15]} finish={metal} />
-      <Block position={[0, 6.065, 0]} dimensions={[width, 0.12, 0.19]} finish={metal} />
+      <Block position={[0, 0.028, 0.102]} dimensions={[width, 0.052, 0.117]} finish={brushedBronze} />
+      <Block position={[0, 3.59, 0]} dimensions={[width, 0.125, 0.18]} finish={metal} />
+      <Block position={[0, 3.56, 0.089]} dimensions={[width, 0.018, 0.017]} finish={brushedBronze} />
+      <Block position={[0, 6.065, 0]} dimensions={[width, 0.12, 0.21]} finish={metal} />
       <mesh position={[0, 3.06, 0.01]}>
         <planeGeometry args={[width, 5.99]} />
         <meshBasicMaterial color="#c7dfeb" opacity={0.043} transparent depthWrite={false} />
       </mesh>
+    </group>
+  );
+}
+
+function Gallery({ oak }: { oak: Finish }) {
+  const fascia = { ...oak, color: "#6e6352" };
+
+  return (
+    <group name="Upper gallery">
+      <Block position={[4.99, 3.75, -0.58]} dimensions={[1.22, 0.25, 5.91]} finish={fascia} />
+      <RepeatedBlocks blocks={balconyJoists} finish={oak} />
+      <Block position={[4.382, 3.704, -0.58]} dimensions={[0.052, 0.088, 5.91]} finish={metal} />
+      <Block position={[4.371, 3.747, -0.58]} dimensions={[0.013, 0.014, 5.89]} finish={brushedBronze} />
+      <Block position={[4.391, 3.874, -0.58]} dimensions={[0.064, 0.041, 5.9]} finish={brushedBronze} />
+      <Block position={[4.392, 4.896, -0.58]} dimensions={[0.05, 0.042, 5.9]} finish={metal} />
+      {[-3.515, -2.064, -0.58, 0.905, 2.36].map((z) => (
+        <Block key={z} position={[4.396, 4.39, z]} dimensions={[0.038, 1.03, 0.042]} finish={metal} />
+      ))}
+      {[-2.795, -1.322, 0.162, 1.638].map((z) => (
+        <mesh key={z} position={[4.391, 4.377, z]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[1.414, 0.995]} />
+          <meshBasicMaterial color="#9bacac" side={DoubleSide} opacity={0.09} transparent depthWrite={false} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -133,23 +175,37 @@ function Pendant() {
   );
 }
 
+const artworkRidges = [
+  { color: "#bab1a0", line: [0.03, 0.11, 0.27, 0.15, 0.28, 0.39, 0.22, 0.19, 0.08] },
+  { color: "#a38c73", line: [-0.10, 0.05, 0.11, -0.01, 0.13, 0.18, 0.08, -0.09, 0.01] },
+  { color: "#716b5e", line: [-0.19, -0.12, -0.17, -0.08, 0.02, -0.17, -0.22, -0.15, -0.1] },
+  { color: "#434b43", line: [-0.27, -0.29, -0.21, -0.25, -0.31, -0.24, -0.18, -0.26, -0.29] },
+].map(({ color, line }) => {
+  const shape = new Shape();
+  shape.moveTo(-0.32, -0.435);
+  line.forEach((y, index) => shape.lineTo(-0.32 + index * 0.08, y));
+  shape.lineTo(0.32, -0.435);
+  shape.closePath();
+  return { color, shape };
+});
+
 function Artwork({ position }: { position: Vector }) {
   return (
     <group position={position}>
-      <Block position={[0, 0, 0]} dimensions={[0.85, 1.13, 0.035]} finish={metal} />
-      <Block position={[0, 0, 0.021]} dimensions={[0.799, 1.076, 0.014]} finish={{ color: "#d0c1a9", roughness: 0.92 }} />
-      <mesh position={[-0.158, 0.1, 0.031]} scale={[0.8, 1, 1]} rotation={[0, 0, -0.3]}>
-        <circleGeometry args={[0.218, 28]} />
-        <meshStandardMaterial color="#765241" roughness={0.91} />
+      <Block position={[0, 0, 0]} dimensions={[0.865, 1.14, 0.052]} finish={metal} />
+      <Block position={[0, 0, 0.029]} dimensions={[0.825, 1.102, 0.012]} finish={brushedBronze} />
+      <Block position={[0, 0, 0.036]} dimensions={[0.797, 1.075, 0.012]} finish={{ color: "#e1d6c3", roughness: 0.94 }} />
+      <Block position={[0, 0, 0.043]} dimensions={[0.64, 0.87, 0.006]} finish={{ color: "#d5c3a6", roughness: 0.94 }} />
+      <mesh position={[-0.146, 0.237, 0.047]}>
+        <circleGeometry args={[0.081, 32]} />
+        <meshStandardMaterial color="#b4875e" roughness={0.92} />
       </mesh>
-      <mesh position={[0.04, -0.146, 0.031]} rotation={[0, 0, 0.25]}>
-        <planeGeometry args={[0.52, 0.29]} />
-        <meshStandardMaterial color="#5f635b" roughness={0.92} />
-      </mesh>
-      <mesh position={[0.17, 0.136, 0.033]} rotation={[0, 0, -0.31]}>
-        <planeGeometry args={[0.11, 0.53]} />
-        <meshStandardMaterial color="#a38a64" roughness={0.92} />
-      </mesh>
+      {artworkRidges.map(({ color, shape }, index) => (
+        <mesh key={color} position={[0, 0, 0.048 + index * 0.001]}>
+          <shapeGeometry args={[shape]} />
+          <meshStandardMaterial color={color} roughness={0.93} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -221,7 +277,16 @@ function Fireplace({ travertine }: { travertine: Finish }) {
       ))}
       <Block position={[0, 0.7, 0.151]} dimensions={[1.66, 0.83, 0.08]} finish={char} />
       <Block position={[0, 0.295, 0.331]} dimensions={[1.66, 0.06, 0.337]} finish={metal} />
-      <Block position={[0, 0.15, 0.34]} dimensions={[2.59, 0.13, 0.65]} finish={hearth} />
+      {[0.32, 1.109].map((y) => (
+        <Block key={y} position={[0, y, 0.427]} dimensions={[1.67, 0.023, 0.04]} finish={brushedBronze} />
+      ))}
+      {[-0.823, 0.823].map((x) => (
+        <Block key={x} position={[x, 0.714, 0.427]} dimensions={[0.02, 0.775, 0.04]} finish={brushedBronze} />
+      ))}
+      <Block position={[0, 0.044, 0.37]} dimensions={[2.37, 0.085, 0.58]} finish={metal} />
+      <RoundedBox args={[2.61, 0.135, 0.78]} position={[0, 0.143, 0.386]} radius={0.012} smoothness={3} castShadow receiveShadow>
+        <meshStandardMaterial {...hearth} />
+      </RoundedBox>
       <mesh position={[0.02, 0.357, 0.277]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.046, 0.067, 1.05, 10]} />
         <meshStandardMaterial color="#482d1d" roughness={0.97} />
@@ -245,23 +310,41 @@ function Fireplace({ travertine }: { travertine: Finish }) {
 
 function Bookcase({ oak }: { oak: Finish }) {
   const flowers = useGLTF(assetUrl("models/third-party/glass-vase-flowers.glb"), false, false);
-  const lining = { ...oak, color: "#6b4d39" };
-  const fronts = { ...oak, color: "#ac8863" };
+  const lining = { ...oak, color: "#706759" };
+  const fronts = { ...oak, color: "#b7a38b" };
   const bookColors = ["#918774", "#72786c", "#a29780", "#6c564d", "#b7a990"];
+  const shelves = [0.85, 1.48, 2.105, 2.72, 3.38];
 
   return (
-    <group position={[4.23, 0, -4.25]}>
-      <Block position={[0, 3.06, 0.01]} dimensions={[1.62, 6.12, 0.16]} finish={lining} />
-      {[-0.8, 0.8].map((x) => (
-        <Block key={x} position={[x, 3.06, 0.255]} dimensions={[0.082, 6.12, 0.49]} finish={fronts} />
+    <group position={[4.56, 0, -4.25]} name="Illuminated oak library">
+      <Block position={[0, 1.893, 0.015]} dimensions={[1.55, 3.786, 0.16]} finish={lining} />
+      {[-0.747, 0.747].map((x) => (
+        <group key={x} position={[x, 1.893, 0.258]}>
+          <Block position={[0, 0, 0]} dimensions={[0.065, 3.786, 0.491]} finish={fronts} />
+          <Block position={[0, 0, 0.246]} dimensions={[0.024, 3.787, 0.014]} finish={brushedBronze} />
+        </group>
       ))}
-      <Block position={[0, 0.43, 0.25]} dimensions={[1.53, 0.86, 0.46]} finish={fronts} />
-      <Block position={[0, 0.43, 0.482]} dimensions={[0.012, 0.673, 0.01]} finish={lining} />
-      {[0.88, 1.52, 2.18, 2.78, 3.44, 4.18, 4.98, 5.68].map((y) => (
-        <Block key={y} position={[0, y, 0.245]} dimensions={[1.52, 0.062, 0.42]} finish={fronts} />
+      <Block position={[0, 0.058, 0.238]} dimensions={[1.426, 0.11, 0.423]} finish={metal} />
+      {[-0.366, 0.366].map((x) => (
+        <group key={x} position={[x, 0.459, 0.264]}>
+          <RoundedBox args={[0.718, 0.726, 0.447]} radius={0.008} smoothness={2} castShadow receiveShadow>
+            <meshStandardMaterial {...fronts} />
+          </RoundedBox>
+          <Block position={[x > 0 ? -0.292 : 0.292, 0.166, 0.232]} dimensions={[0.012, 0.192, 0.024]} finish={brushedBronze} />
+        </group>
       ))}
-      {[0.91, 2.21, 3.47, 4.21].map((y, row) => (
-        <group key={y} position={[row % 2 ? 0.03 : -0.52, y, 0.262]}>
+      {[...shelves, 3.761].map((y) => (
+        <group key={y} position={[0, y, 0.263]}>
+          <Block position={[0, 0, 0]} dimensions={[1.425, 0.064, 0.444]} finish={fronts} />
+          <Block position={[0, -0.024, 0.216]} dimensions={[1.427, 0.015, 0.013]} finish={metal} />
+          <Block position={[0, -0.034, 0.127]} dimensions={[1.335, 0.008, 0.018]} finish={lampStrip} castShadow={false} />
+        </group>
+      ))}
+      {[1.348, 2.571, 3.614].map((y) => (
+        <pointLight key={y} position={[0, y, 0.371]} color="#ffca8b" intensity={0.70} distance={1.18} />
+      ))}
+      {[0.883, 2.138, 3.413].map((y, row) => (
+        <group key={y} position={[row % 2 ? -0.03 : -0.52, y, 0.262]}>
           {bookColors.map((color, index) => {
             const height = 0.2 + ((index + row) % 3) * 0.043;
             return (
@@ -275,7 +358,7 @@ function Bookcase({ oak }: { oak: Finish }) {
           })}
         </group>
       ))}
-      {[1.553, 2.813, 5.01].map((y, index) => (
+      {[1.513, 2.753].map((y, index) => (
         <group key={y} position={[index % 2 ? -0.43 : 0.28, y, 0.234]}>
           <mesh position={[0, 0.127, 0]} castShadow>
             <sphereGeometry args={[0.126, 20, 14]} />
@@ -287,14 +370,16 @@ function Bookcase({ oak }: { oak: Finish }) {
           </mesh>
         </group>
       ))}
-      <Clone object={flowers.scene} position={[0.26, 2.211, 0.288]} scale={1.75} />
+      <Clone object={flowers.scene} position={[0.45, 2.138, 0.287]} scale={1.65} />
     </group>
   );
 }
 
 export function Architecture({ materials }: { materials: ArchitectureMaterials }) {
   const { oak, panel, concrete, travertine } = materials;
-  const ceiling = { ...panel, color: "#9a7d60" };
+  const ceiling = { ...panel, color: "#998674" };
+  const slats = { ...panel, color: "#b4a187" };
+  const concreteJoint = { color: "#897e70", roughness: 1 };
 
   return (
     <>
@@ -305,8 +390,8 @@ export function Architecture({ materials }: { materials: ArchitectureMaterials }
       {[-4.61, -2.31, 0, 2.31, 4.61].map((x) => (
         <Block key={x} position={[x, 6.025, 0]} dimensions={[0.196, 0.242, 8.9]} finish={panel} castShadow={false} />
       ))}
-      <group position={[-2.244, 0, -4.42]}>
-        <Glazing width={6.712} bays={4} />
+      <group position={[-2.475, 0, -4.42]}>
+        <Glazing width={6.25} bays={4} />
       </group>
       <group position={[-5.6, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
         <Glazing width={8.84} bays={5} />
@@ -317,10 +402,17 @@ export function Architecture({ materials }: { materials: ArchitectureMaterials }
       ))}
       <Block position={[5.502, 0.054, 0]} dimensions={[0.027, 0.108, 8.83]} finish={metal} />
       <Block position={[5.484, 3.08, 2.82]} dimensions={[0.071, 6.16, 3.15]} finish={panel} castShadow={false} />
-      <RepeatedBlocks blocks={wallSlats} finish={ceiling} />
-      <Block position={[3.35, 3.08, -4.44]} dimensions={[4.48, 6.16, 0.22]} finish={concrete} />
+      <RepeatedBlocks blocks={wallSlats} finish={slats} />
+      <Block position={[3.112, 3.08, -4.44]} dimensions={[4.96, 6.16, 0.22]} finish={concrete} />
+      <Block position={[0.859, 3.08, -4.286]} dimensions={[0.433, 6.16, 0.38]} finish={concrete} />
+      {[1.234, 2.467, 3.7, 4.934].map((y) => (
+        <Block key={y} position={[0.86, y, -4.093]} dimensions={[0.429, 0.009, 0.006]} finish={concreteJoint} castShadow={false} />
+      ))}
+      <Block position={[4.506, 3.079, -4.293]} dimensions={[2.138, 6.151, 0.21]} finish={ceiling} />
+      <RepeatedBlocks blocks={librarySlats} finish={slats} castShadow />
       <Fireplace travertine={travertine} />
       <Bookcase oak={panel} />
+      <Gallery oak={ceiling} />
       <Pendant />
     </>
   );

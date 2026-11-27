@@ -1,6 +1,6 @@
 "use client";
 
-import { Environment, OrbitControls, PerspectiveCamera } from "@react-three/drei";
+import { ContactShadows, Environment, OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { type ComponentRef, Suspense, useEffect, useRef } from "react";
 import { MathUtils, PCFShadowMap, Spherical, Vector3 } from "three";
@@ -9,22 +9,22 @@ import { assetUrl } from "@/lib/assets";
 import { Landscape } from "./Landscape";
 import { LivingRoom } from "./LivingRoom";
 
-const cameraPosition: [number, number, number] = [4.15, 2.12, 4.22];
-const cameraTarget: [number, number, number] = [-0.14, 2.08, -1.5];
+const cameraPosition: [number, number, number] = [3.25, 2.1, 4.7];
+const cameraTarget: [number, number, number] = [0.05, 2.16, -1.5];
 
 function RoomLights() {
   return (
     <>
       <Environment
         files={assetUrl("environments/kiara-1-dawn-1k.hdr")}
-        environmentIntensity={0.38}
+        environmentIntensity={0.25}
         environmentRotation={[0, 0.5, 0]}
       />
-      <hemisphereLight args={["#eef2f5", "#c3b5a3", 0.92]} />
+      <hemisphereLight args={["#f3f6f8", "#b4a991", 1.0]} />
       <directionalLight
         position={[-8, 5.5, -10]}
-        color="#fff1d8"
-        intensity={2.25}
+        color="#fff1da"
+        intensity={2.0}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-9}
@@ -52,7 +52,7 @@ function RoomCamera({ resetToken }: { resetToken: number }) {
   const invalidate = useThree((state) => state.invalidate);
   const aspect = useThree((state) => state.size.width / state.size.height);
   const portraitFov = 2 * Math.atan(Math.tan(MathUtils.degToRad(20)) / aspect);
-  const fov = MathUtils.clamp(MathUtils.radToDeg(portraitFov), 54, 75);
+  const fov = MathUtils.clamp(MathUtils.radToDeg(portraitFov), 57, 78);
 
   useEffect(() => {
     const canvas = renderer.domElement;
@@ -119,9 +119,9 @@ function RoomCamera({ resetToken }: { resetToken: number }) {
         rotateSpeed={0.56}
         zoomSpeed={0.66}
         minDistance={4.9}
-        maxDistance={7.4}
-        minAzimuthAngle={0.4}
-        maxAzimuthAngle={0.82}
+        maxDistance={7.6}
+        minAzimuthAngle={0.22}
+        maxAzimuthAngle={0.79}
         minPolarAngle={1.36}
         maxPolarAngle={1.68}
       />
@@ -137,7 +137,7 @@ type ExperienceCanvasProps = {
 export default function ExperienceCanvas({ resetToken, onReady }: ExperienceCanvasProps) {
   return (
     <Canvas
-      camera={{ position: cameraPosition, fov: 54, near: 0.05, far: 120 }}
+      camera={{ position: cameraPosition, fov: 57, near: 0.05, far: 120 }}
       shadows={{ type: PCFShadowMap }}
       dpr={[1, 1.5]}
       frameloop="demand"
@@ -149,6 +149,7 @@ export default function ExperienceCanvas({ resetToken, onReady }: ExperienceCanv
         <RoomLights />
         <Landscape />
         <LivingRoom />
+        <ContactShadows position={[0, 0.048, -0.3]} scale={[8.5, 7]} far={0.8} opacity={0.34} blur={2.5} frames={1} resolution={512} color="#2e291f" />
         <RoomCamera resetToken={resetToken} />
         <SceneReady onReady={onReady} />
       </Suspense>

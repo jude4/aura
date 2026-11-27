@@ -14,25 +14,25 @@ export function Furnishings() {
 
   return (
     <group name="Living room furnishings">
-      <Clone object={rug.scene} position={[-0.25, 0, -0.13]} receiveShadow />
-      <Clone object={sectional.scene} position={[-0.05, 0.026, -2.14]} castShadow receiveShadow />
+      <Clone object={rug.scene} position={[-0.21, 0, -0.31]} receiveShadow />
+      <Clone object={sectional.scene} position={[-0.05, 0.027, -2.14]} castShadow receiveShadow />
       <Clone
         object={loungeChair.scene}
-        position={[-2.8, 0.021, 0.91]}
+        position={[-2.8, 0.006, 0.91]}
         rotation-y={1.87}
         castShadow
         receiveShadow
       />
       <Clone
         object={loungeChair.scene}
-        position={[-1.75, 0.021, 1.68]}
+        position={[-1.75, 0.006, 1.68]}
         rotation-y={2.45}
         castShadow
         receiveShadow
       />
       <Clone
         object={coffeeTable.scene}
-        position={[0.08, 0.042, -0.14]}
+        position={[0.08, 0.032, -0.14]}
         rotation-y={-0.08}
         castShadow
         receiveShadow

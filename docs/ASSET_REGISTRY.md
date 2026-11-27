@@ -10,11 +10,12 @@ These assets were created for AURA and have no third-party license requirements.
 | --- | --- | --- |
 | `images/alpine-residence.webp` | Exterior concept on the entry screen | Original generated concept image |
 | `images/alpine-valley.webp` | Distant mountains and forest visible through the windows | Original generated landscape image |
-| `models/alpine-sectional.glb` | Linen chaise sectional, 4.24 m wide | Blender geometry and textures authored in [`scripts/blender/create_furnishings.py`](../scripts/blender/create_furnishings.py) |
+| `images/living-room-preview.webp` | Living room loading image and unavailable-3D fallback | Capture of AURA's updated WebGL room render |
+| `models/alpine-sectional.glb` | Linen chaise sectional, 4.37 m wide, with embedded weave color and normal maps | Blender geometry and textures authored in [`scripts/blender/create_furnishings.py`](../scripts/blender/create_furnishings.py) |
 | `models/alpine-lounge-chair.glb` | Accent chair, placed twice in the seating area | Same Blender script |
 | `models/alpine-coffee-table.glb` | Coffee table with a 1.82 × 0.96 m top, books, bowl, and vase | Same Blender script |
-| `models/alpine-plant.glb` | Indoor ficus, 2.43 m tall | Same Blender script |
-| `models/alpine-rug.glb` | 6.21 × 4.58 m wool rug with an embedded weave texture | Same Blender script |
+| `models/alpine-plant.glb` | Indoor ficus, 2.38 m tall | Same Blender script |
+| `models/alpine-rug.glb` | 6.28 × 5.03 m wool rug with an embedded weave texture | Same Blender script |
 
 ## PBR texture sets
 

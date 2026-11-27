@@ -26,28 +26,50 @@ def srgb(hex_color):
     return tuple(int(hex_color[i:i + 2], 16) / 255 for i in (0, 2, 4))
 
 
-def textured_surface(material, hex_color, grain):
-    height, width = grain.shape
-    image = bpy.data.images.new(material.name, width=width, height=height)
+def image_texture(material, name, rgb_pixels, color_space="sRGB"):
+    height, width, _ = rgb_pixels.shape
+    image = bpy.data.images.new(name, width=width, height=height)
+    image.colorspace_settings.name = color_space
     pixels = np.ones((height, width, 4), dtype=np.float32)
-    pixels[:, :, :3] = np.clip(grain[:, :, None] * np.array(srgb(hex_color)), 0, 1)
+    pixels[:, :, :3] = np.clip(rgb_pixels, 0, 1)
     image.pixels.foreach_set(pixels.ravel())
     image.update()
     image.pack()
     texture = material.node_tree.nodes.new("ShaderNodeTexImage")
     texture.image = image
+    return texture
+
+
+def textured_surface(material, hex_color, grain):
+    texture = image_texture(material, material.name, grain[:, :, None] * np.array(srgb(hex_color)))
     surface = material.node_tree.nodes.get("Principled BSDF")
     material.node_tree.links.new(texture.outputs["Color"], surface.inputs["Base Color"])
     return material
 
 
-def textile(name, hex_color, weave, roughness):
+def textile(name, hex_color, weave, roughness, ribbed=False):
     x, y = np.meshgrid(np.arange(128), np.arange(128))
     rng = np.random.default_rng(97)
-    warp = np.cos(x * (pi / 4)) * np.sin(y * (pi / 8))
-    weft = np.cos(y * (pi / 4)) * np.sin(x * (pi / 8))
-    grain = 1 + weave * (0.56 * warp + 0.32 * weft + 0.22 * rng.normal(size=x.shape))
-    return textured_surface(matte(name, hex_color, roughness), hex_color, grain)
+    warp = np.cos(x * (pi / 4) + .18 * np.sin(y * pi / 32)) * np.sin(y * (pi / 8))
+    weft = np.cos(y * (pi / 4) + .16 * np.sin(x * pi / 32)) * np.sin(x * (pi / 8))
+    height = .56 * warp + .32 * weft
+    if ribbed:
+        height += .56 * np.cos(y * pi / 8)
+    heather = np.cos((x * 3 + y * 2) * pi / 64) * np.sin((x - y) * pi / 32)
+    grain = 1 + weave * (height + .29 * heather + .22 * rng.normal(size=x.shape))
+    material = textured_surface(matte(name, hex_color, roughness), hex_color, grain)
+
+    # The normal image records the weave instead of baking highlights into its color.
+    dy = np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)
+    dx = np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)
+    vectors = np.stack((-dx * weave, -dy * weave, np.ones_like(height)), axis=-1)
+    normals = vectors / np.linalg.norm(vectors, axis=-1, keepdims=True)
+    texture = image_texture(material, f"{name} normals", normals * .5 + .5, "Non-Color")
+    normal = material.node_tree.nodes.new("ShaderNodeNormalMap")
+    surface = material.node_tree.nodes.get("Principled BSDF")
+    material.node_tree.links.new(texture.outputs["Color"], normal.inputs["Color"])
+    material.node_tree.links.new(normal.outputs["Normal"], surface.inputs["Normal"])
+    return material
 
 
 def travertine():
@@ -59,6 +81,7 @@ def travertine():
     grain += .030 * rng.normal(size=x.shape)
     grain -= .13 * (rng.uniform(size=x.shape) < .022)
     return textured_surface(matte("Brushed travertine slab", color, .56), color, grain)
+
 
 def matte(name, color, roughness=0.75, metalness=0):
     material = bpy.data.materials.new(name)
@@ -107,7 +130,7 @@ def rounded_outline(width, depth, radius, segments=8):
     return points
 
 
-def cushion(name, loc, size, radius, material, rotation=(0, 0, 0), uv_scale=7):
+def cushion(name, loc, size, radius, material, rotation=(0, 0, 0), uv_scale=7, seam=None):
     """Convex upholstery shell with eased sides and a gently crowned face."""
     width, depth, thickness = size
     outline = rounded_outline(width, depth, radius)
@@ -128,7 +151,36 @@ def cushion(name, loc, size, radius, material, rotation=(0, 0, 0), uv_scale=7):
     obj = mesh(name, points, faces, material, uv_scale)
     obj.location = loc
     obj.rotation_euler = rotation
+    if seam is not None:
+        pipe = welt(f"{name} welt", outline, thickness * .18, seam)
+        pipe.location = loc
+        pipe.rotation_euler = rotation
     return obj
+
+
+def welt(name, outline, height, material):
+    """Sew a narrow rounded cord around the sides of the cushion."""
+    vertices, faces = [], []
+    count = len(outline)
+    sides = 6
+    radius = .004
+    for i, (x, y) in enumerate(outline):
+        x *= .995
+        y *= .995
+        before = Vector(outline[i - 1])
+        after = Vector(outline[(i + 1) % count])
+        tangent = (after - before).normalized()
+        for j in range(sides):
+            angle = j * 2 * pi / sides
+            away = radius * cos(angle)
+            vertices.append((x + tangent.y * away, y - tangent.x * away, height + radius * sin(angle)))
+    for i in range(count):
+        next_i = (i + 1) % count
+        for j in range(sides):
+            next_j = (j + 1) % sides
+            faces.append((i * sides + j, next_i * sides + j,
+                          next_i * sides + next_j, i * sides + next_j))
+    return mesh(name, vertices, faces, material, 12)
 
 
 def bevelled(name, loc, size, radius, material, rotation=(0, 0, 0)):
@@ -183,41 +235,74 @@ def lathe(name, location, profile, material, sides=48):
     return obj
 
 
+def draped_throw():
+    wool = textile("Moss lambswool throw", "66664e", .32, .96, ribbed=True)
+    fringe = matte("Lambswool fringe", "7a795c", .9)
+    # Follow the chaise crown, round its front edge, then fall in loose folds.
+    drape = (
+        (-.28, .545), (-.43, .543), (-.57, .542), (-.71, .540), (-.84, .540),
+        (-.97, .536), (-1.068, .522), (-1.14, .500), (-1.184, .455),
+        (-1.204, .394), (-1.202, .332), (-1.208, .270), (-1.208, .228),
+    )
+    points, faces = [], []
+    width_segments = 24
+    stride = width_segments + 1
+    for row, (y, height) in enumerate(drape):
+        for column in range(stride):
+            u = column / width_segments
+            sag = row / (len(drape) - 1)
+            fold = sin(u * pi * 6 + sag * 1.26) * (.010 + sag ** 3 * .020)
+            x = -1.71 + (u - .5) * (.52 + .045 * sag)
+            points.append((x + .025 * sin(sag * 3), y + fold * sag * .44, height + fold))
+    for row in range(len(drape) - 1):
+        for col in range(width_segments):
+            index = row * stride + col
+            faces.append((index, index + stride, index + stride + 1, index + 1))
+    mesh("Folded wool throw", points, faces, wool, 8)
+    for x, y, z in points[-stride::2]:
+        tube("Throw fringe", [(x, y, z), (x - .004, y, z - .016),
+                             (x + .004, y - .002, z - .027)], [.0018, .0012, .0006], fringe, 5)
+    join_by_material(fringe)
+
+
 def sectional():
-    linen = textile("Warm oatmeal linen", "dcd1be", .21, .92)
-    dark_linen = textile("Shadowed oatmeal linen", "c4b7a1", .19, .92)
-    umber = textile("Umber woven accent", "88553d", .22, .93)
-    olive = textile("Moss woven accent", "696c50", .26, .92)
-    walnut = matte("Smoked walnut platform", "473328")
+    linen = textile("Warm flax upholstery", "cab89e", .12, .92)
+    base_linen = textile("Tailored flax upholstery", "b8a68c", .12, .94)
+    linen_welt = matte("Tonal corded seams", "a7967f", .86)
+    truffle = textile("Truffle woven accent", "634d43", .29, .94)
+    clay = textile("Burnt sienna woven accent", "89523d", .26, .91)
+    cream = textile("Undyed loop-pile lumbar cushion", "d5c7ae", .35, .96, ribbed=True)
+    oak = matte("Shadowed blackened-oak pedestal", "332c25", .65)
 
-    for idx, x in enumerate((-1.54, -.51, .52, 1.55)):
-        chaise = idx == 0
-        y = -.32 if chaise else .0
-        depth = 1.69 if chaise else 1.05
-        bevelled(f"Recessed base {idx + 1}", (x, y, .067), (.93, depth - .08, .12), .025, walnut)
-        cushion(f"Upholstered frame {idx + 1}", (x, y, .227),
-                (1.018, depth, .32), .17, dark_linen)
-        cushion(f"Loose seat cushion {idx + 1}", (x, y - .045, .416),
-                (1.016, depth - .08, .216), .19, linen)
-        bevelled(f"Back support {idx + 1}", (x, .433, .60),
-                 (1.004, .22, .62), .08, dark_linen, (radians(-9), 0, 0))
-        cushion(f"Loose back cushion {idx + 1}", (x, .327, .71),
-                (1.01, .48, .225), .14, linen, (radians(78), 0, 0))
+    seats = ((-1.435, 1.34, -.32, 1.73), (-.13, 1.25, .01, 1.075), (1.295, 1.58, 0, 1.10))
+    for section, (x, width, y, depth) in enumerate(seats, 1):
+        bevelled(f"Recessed toe kick {section}", (x, y, .034), (width - .17, depth - .14, .064), .023, oak)
+        cushion(f"Soft upholstered plinth {section}", (x, y, .204),
+                (width - .008, depth, .309), .17, base_linen, uv_scale=11, seam=linen_welt)
+        cushion(f"Loose seat cushion {section}", (x, y - .027, .402),
+                (width - .021, depth - .075, .216), .19, linen, uv_scale=11, seam=linen_welt)
+        cushion(f"Upholstered back frame {section}", (x, .432, .567),
+                (width - .015, .60, .245), .15, base_linen, (radians(81), 0, 0))
+        cushion(f"Overstuffed back cushion {section}", (x, .298, .704),
+                (width - .037, .55, .265), .17, linen,
+                (radians(77 + section), radians((section - 2) * 1.4), 0), uv_scale=11, seam=linen_welt)
 
-    for x, y, depth in ((-2.006, .036, .98), (2.015, -.018, .98)):
-        cushion("Padded arm bolster", (x, y, .473), (.22, depth, .45), .1, linen)
-    cushion("Umber throw pillow", (1.54, .09, .717), (.44, .45, .19), .15, umber,
-            (radians(105), radians(-15), radians(-6)))
-    cushion("Moss throw pillow", (-1.56, .075, .688), (.45, .405, .18), .15, olive,
-            (radians(112), radians(15), radians(7)))
-    cushion("Small flax throw pillow", (-1.11, .033, .616), (.32, .29, .12), .11, linen,
-            (radians(127), radians(-13), 0))
+    for x in (-2.018, 2.029):
+        cushion("Soft upholstered arm", (x, .057, .417), (.308, .92, .366), .135,
+                linen, uv_scale=11, seam=linen_welt)
+    cushion("Truffle corner pillow", (1.73, .118, .648), (.53, .491, .176), .155, truffle,
+            (radians(78), radians(-20), radians(-8)), seam=linen_welt)
+    cushion("Burnt sienna accent pillow", (-1.89, .103, .65), (.46, .42, .16), .125, clay,
+            (radians(83), radians(20), radians(6)), seam=linen_welt)
+    cushion("Loop-pile lumbar pillow", (1.405, .013, .568), (.57, .27, .15), .097, cream,
+            (radians(79), radians(-9), radians(10)), seam=linen_welt)
+    draped_throw()
 
 
 def lounge_chair():
-    wood = matte("Open-grain stained walnut", "503526", .48)
-    leather = textile("Terra saddle leather", "98634c", .13, .73)
-    leather_edge = matte("Burnished saddle edge", "783f32", .7)
+    wood = matte("Dark stained walnut", "3d2d24", .50)
+    leather = textile("Cognac saddle leather", "895637", .09, .68)
+    leather_edge = matte("Burnished saddle edge", "5e3928", .73)
 
     for side in (-1, 1):
         sx = side * .338
@@ -234,9 +319,9 @@ def lounge_chair():
     cushion("Saddle seat edge", (0, -.007, .367), (.66, .663, .094), .15, leather_edge,
             (radians(-5), 0, 0))
     cushion("Saddle seat", (0, -.015, .4), (.662, .666, .105), .157, leather,
-            (radians(-5), 0, 0))
+            (radians(-5), 0, 0), seam=leather_edge)
     cushion("Padded saddle back", (0, .265, .652), (.65, .447, .103), .16, leather,
-            (radians(76), 0, 0))
+            (radians(76), 0, 0), seam=leather_edge)
 
 
 def coffee_table():
@@ -276,7 +361,7 @@ def coffee_table():
                                        (x + .08, y + .021, z - .035)], [.0038, .0016], stem, 7)
 
 
-def leaf(name, start, angle, length, width, lift, material):
+def leaf(name, start, angle, length, width, lift, bank, material):
     forward = Vector((cos(angle), sin(angle), 0))
     side = Vector((-sin(angle), cos(angle), 0))
     base = Vector(start)
@@ -285,12 +370,12 @@ def leaf(name, start, angle, length, width, lift, material):
     for i in range(steps + 1):
         t = i / steps
         spread = (sin(pi * t) ** .84) * width
-        center = base + forward * (t * length) + Vector((0, 0, lift * t + .13 * sin(pi * t)))
+        center = base + forward * (t * length) + Vector((0, 0, lift * t + .071 * sin(pi * t)))
         for j in range(segments + 1):
             s = 2 * (j / segments) - 1
             point = center + side * (spread * s)
             point.z -= spread * .3 * s ** 2
-            point.z += s * spread * .27 * sin(t * pi)
+            point.z += s * spread * bank * sin(t * pi)
             points.append(tuple(point))
     for i in range(steps):
         for j in range(segments):
@@ -300,14 +385,14 @@ def leaf(name, start, angle, length, width, lift, material):
 
 
 def plant():
-    pot = matte("Charcoal stoneware", "48463b", .7)
+    pot = matte("Graphite stoneware", "4c4a41", .66)
     soil = matte("Potting soil", "30291e", .97)
     bark = matte("Ficus bark", "685446", .84)
-    leaves = [matte(f"Ficus foliage {idx + 1}", color, .53)
-              for idx, color in enumerate(("395238", "495e3b", "5d6b40", "334739"))]
+    leaves = [matte(f"Ficus foliage {idx + 1}", color, .45)
+              for idx, color in enumerate(("354831", "435739", "596948", "2f412d"))]
 
     lathe("Tapered stoneware planter", (0, 0, 0), [
-        (.21, .008), (.246, .022), (.264, .087), (.291, .382), (.294, .417),
+        (.225, .001), (.241, .018), (.261, .059), (.291, .382), (.294, .417),
         (.286, .438), (.266, .438), (.258, .418), (.233, .351)], pot, 56)
     lathe("Soil fill", (0, 0, 0), [
         (.239, .337), (.257, .393), (.001, .403)], soil)
@@ -315,35 +400,42 @@ def plant():
                              (.007, .028, 1.35), (.072, .027, 1.86), (.137, .051, 2.18)],
          [.034, .032, .026, .021, .014, .005], bark, 12)
     rng = Random(106)
-    for branch in range(11):
-        angle = branch * 2.39996
-        height = .88 + branch * .113
-        reach = .32 + rng.uniform(.0, .18)
+    for branch in range(16):
+        angle = branch * 2.39996 + rng.uniform(-.2, .2)
+        height = .85 + branch * .076
+        reach = .26 + .19 * sin(branch * pi / 15) + rng.uniform(0, .11)
         start = (.05 * height, .025, height)
         midpoint = (cos(angle) * reach * .48, sin(angle) * reach * .48, height + .165)
         end = (cos(angle) * reach, sin(angle) * reach, height + .251)
         tube("Leaf-bearing branch", [start, midpoint, end], [.012, .008, .0025], bark)
-        for i, (point, offset) in enumerate(((midpoint, -.9), (midpoint, 1.02),
-                                            (end, -.43), (end, .6), (end, .04))):
-            leaf("Modeled ficus leaf", point, angle + offset, rng.uniform(.16, .29),
-                  rng.uniform(.042, .087), rng.uniform(-.09, .075), leaves[(branch + i) % len(leaves)])
+        near_end = tuple((a + b) / 2 for a, b in zip(midpoint, end))
+        leaf_sites = ((midpoint, -1.03), (midpoint, 1.06), (near_end, -.7),
+                      (near_end, .82), (end, -.36), (end, .48))
+        for i, (point, offset) in enumerate(leaf_sites):
+            leaf("Modeled ficus leaf", point, angle + offset, rng.uniform(.19, .345),
+                 rng.uniform(.050, .098), rng.uniform(-.115, .145),
+                 rng.uniform(-1.5, 1.5), leaves[(branch + i) % len(leaves)])
 
     # Batch foliage and branches by surface to limit the plant's draw calls.
     for material in [bark, *leaves]:
-        objects = [obj for obj in bpy.context.scene.objects if obj.data.materials[0] == material]
-        bpy.ops.object.select_all(action="DESELECT")
-        for obj in objects:
-            obj.select_set(True)
-        bpy.context.view_layer.objects.active = objects[0]
-        bpy.ops.object.join()
-        objects[0].name = material.name
+        join_by_material(material)
+
+
+def join_by_material(material):
+    objects = [obj for obj in bpy.context.scene.objects if obj.data.materials[0] == material]
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.join()
+    objects[0].name = material.name
 
 
 def rug():
-    weave = textile("Undyed camel wool", "c2ac8e", .27, .99)
-    border = textile("Wool binding", "a99175", .21, .97)
-    cushion("Bound rug sides", (0, 0, .022), (6.21, 4.58, .041), .12, border, uv_scale=13)
-    cushion("Woven rug field", (0, 0, .033), (6.15, 4.52, .028), .11, weave, uv_scale=14)
+    weave = textile("Natural hand-woven oatmeal wool", "c9b699", .28, .99, ribbed=True)
+    border = textile("Contrasting woven selvedge", "ac9273", .22, .97, ribbed=True)
+    cushion("Contrast selvedge", (0, 0, .013), (6.28, 5.03, .024), .16, border, uv_scale=7)
+    cushion("Woven rug field", (0, 0, .019), (6.17, 4.92, .019), .12, weave, uv_scale=7)
 
 
 def export(name, build):

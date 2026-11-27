@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000` and enter the residence. Drag to orbit the living room and use the mouse wheel or a two-finger pinch to zoom. Focus the room with Tab and use the arrow keys to orbit and + or − to zoom. Use Reset view to restore the original camera. The interactive room requires a browser with WebGL 2.
+Open `http://localhost:3000` and select **Explore the living room**, or go directly to `http://localhost:3000/living-room/`. Drag to orbit and use the mouse wheel or a two-finger pinch to zoom. Focus the room with Tab and use the arrow keys to orbit and + or − to zoom. **Reset view** restores the original camera. The page shows a still rendered from the scene during loading or when interactive 3D is unavailable. Interactive viewing requires WebGL 2.
 
 ## Verify and deploy
 
@@ -21,13 +21,13 @@ npm run typecheck
 npm run build
 ```
 
-The build creates a static site in `out/`. Serve that directory from any static web host. To check the exported site locally, run `python3 -m http.server 4173 --directory out` and open `http://localhost:4173`.
+The build creates a static site in `out/`. Serve that directory from a static host that supports directory indexes. To check the export locally, run `python3 -m http.server 4173 --directory out` and open `http://localhost:4173`. The room's direct URL at `http://localhost:4173/living-room/` serves `out/living-room/index.html`.
 
 Set `NEXT_PUBLIC_BASE_PATH` at build time for a subdirectory deployment. For example, `NEXT_PUBLIC_BASE_PATH=/aura npm run build` builds for a host that serves the contents of `out/` under `/aura/`.
 
 ### Deploy to Vercel
 
-Import `jude4/aura` as a GitHub project in Vercel. Keep the root directory at the repository root and use `main` as the production branch. The [Vercel configuration](vercel.json) uses the Other preset to publish the static `out/` directory. Use Node.js 24.x and leave `NEXT_PUBLIC_BASE_PATH` unset for the default Vercel domain. The deployment requires no secrets or Blender installation.
+Import `jude4/aura` as a GitHub project in Vercel. Keep the root directory at the repository root and use `main` as the production branch. The configuration uses the Other preset to publish `out/` and preserves the trailing slash for nested routes such as `/living-room/`. Use Node.js 24.x and leave `NEXT_PUBLIC_BASE_PATH` unset for the default Vercel domain. The deployment requires no secrets or Blender installation. [Vercel configuration](vercel.json)
 
 ## Work on the scene
 

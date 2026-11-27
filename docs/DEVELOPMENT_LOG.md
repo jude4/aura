@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-11-27 — Phase 2 living room refinement
+
+- Refined the opening camera, fireplace detailing, illuminated oak library, jointed concrete, and mezzanine gallery. Added a paved terrace with railings in the foreground of the alpine view.
+- Refined the original Blender seating, rug, and ficus models.
+- Added the direct `/living-room/` static route, matched trailing-slash behavior in Vercel, and kept the camera reset signal in Zustand.
+- Captured a still from the updated renderer for loading and unavailable-3D states.
+- Passed lint, TypeScript, and the production static build. Checked direct entry and reload, keyboard and pointer camera controls, reset, mobile layout, and the WebGL-disabled fallback in Chromium.
+
 ## 2026-11-27 — Phase 2 main living room
 
 - Replaced the Phase 1 room with an original double-height contemporary living room and an alpine outlook.

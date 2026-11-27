@@ -20,7 +20,8 @@ button {
   cursor: pointer;
 }
 
-button:focus-visible {
+button:focus-visible,
+a:focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 5px;
 }
@@ -166,6 +167,21 @@ button:focus-visible {
   inset: 0;
 }
 
+.scene-preview {
+  object-fit: cover;
+  object-position: 52% center;
+}
+
+.scene-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.scene-canvas[aria-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .scene-stage {
   z-index: -1;
   background: radial-gradient(ellipse at center, #39362d, #1b211e);
@@ -178,10 +194,13 @@ button:focus-visible {
 
 .scene-message {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  padding-inline: 1.5rem;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: min(88vw, 27rem);
+  padding: 0.9rem 1.15rem;
+  border: 1px solid #f7f1e55e;
+  background: #171c18f0;
   text-align: center;
   font-size: 0.9rem;
   pointer-events: none;

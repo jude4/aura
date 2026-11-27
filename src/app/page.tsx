@@ -1,5 +1,5 @@
-import { Experience } from "@/features/experience/Experience";
+import { Entry } from "@/features/experience/Entry";
 
 export default function Home() {
-  return <Experience />;
+  return <Entry />;
 }

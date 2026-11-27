@@ -4,8 +4,8 @@
 
 | Location | Responsibility |
 | --- | --- |
-| `src/app/` | Next.js App Router entry point, metadata, and shared Tailwind styles |
-| `src/features/experience/` | Entry, in-room interface, animation, and session store |
+| `src/app/` | Static routes for `/` and `/living-room/`, metadata, and shared Tailwind styles |
+| `src/features/experience/` | Entry, in-room interface, animation, and camera reset store |
 | `src/features/experience/scene/` | React Three Fiber canvas, camera controls, lighting, living room architecture, furnishings, and landscape |
 | `src/lib/assets.ts` | URL resolution for files under `public/assets` |
 | `scripts/blender/` | Python source for the original modeled furnishings |
@@ -14,21 +14,21 @@
 
 ## Experience lifecycle
 
-The App Router exports the entry route as static HTML and JavaScript. The client-side experience owns the transition into the room. GSAP animates the entry interface with reduced-motion support, and Lucide supplies interface icons. Tailwind and shared styles handle layout and presentation.
+The App Router exports `/` and `/living-room/` as separate static pages. `Entry.tsx` links to the room, and `Experience.tsx` links back to the entry. Visitors can open or reload the room directly. GSAP animates the entry interface with reduced-motion support, and Lucide supplies interface icons. Tailwind and shared styles handle layout and presentation.
 
-The scene loads on the client. React Three Fiber connects React to the Three.js renderer, and Drei provides orbit controls. `ExperienceCanvas.tsx` owns the perspective camera and lighting. Orbit and zoom bounds keep the camera within useful living room viewpoints. A camera reset restores the authored starting view.
+The scene loads on the client. The room page displays a captured render of the opening viewpoint while it loads. If the renderer fails, the still remains visible with a status message and alternate text. React Three Fiber connects React to the Three.js renderer, and Drei provides orbit controls. `ExperienceCanvas.tsx` owns the perspective camera and lighting. Orbit and zoom bounds keep the camera within useful living room viewpoints.
 
-The Zustand store in `src/features/experience/store.ts` exposes the active experience screen and a camera reset signal. The interface passes the reset signal to the scene. Continuous camera motion stays in the scene, where it can update without rerendering the interface. Reloading restores the initial entry state.
+The Zustand store in `src/features/experience/store.ts` supplies the camera reset signal. Reset and room reload both restore the authored starting view. Continuous camera motion stays in the scene, where it can update without rerendering the interface.
 
 ## Living room
 
-`LivingRoom.tsx` composes `Architecture.tsx` and `Furnishings.tsx`. Architecture defines the room shell, openings, floor and wall materials, and built-in details. Furnishings places Blender models and decor in the room. `Landscape.tsx` wraps the alpine forest and mountain panorama around a 65 m radius surface beyond the glazing. The panorama supports the room's bounded camera with limited depth parallax.
+`LivingRoom.tsx` composes `Architecture.tsx` and `Furnishings.tsx`. Architecture defines the shell, corner glazing, jointed concrete, paneled fireplace, illuminated oak library, and mezzanine gallery. Furnishings places the Blender seating, table, rug, and ficus. `Landscape.tsx` places paving and railings immediately outside the glazing, with the alpine forest and mountain panorama on a 65 m radius surface beyond. The distant panorama has limited depth parallax.
 
 Scene dimensions use metres. The room spans approximately 11.2 × 8.8 m with a 6.2 m double-height ceiling. PBR materials provide local surface maps for key architectural finishes. A local HDR image supplies ambient light and reflections, and the entry image is an original generated exterior concept.
 
 ## Assets and deployment
 
-Use paths relative to `public/assets` when calling `assetUrl`. The same build-time base path applies to the exported App Router site and these URLs. Keep the production export and its asset folders together so a static host can serve them without a separate service. [Asset registry](ASSET_REGISTRY.md)
+Use paths relative to `public/assets` when calling `assetUrl`. The same build-time base path applies to the exported routes and asset URLs. The entry and room export to `out/index.html` and `out/living-room/index.html`. Next.js and Vercel both use trailing slashes so navigation and direct requests use the same nested route. Keep the production export and its asset folders together when deploying. [Asset registry](ASSET_REGISTRY.md)
 
 ### Regenerate the original furnishings
 
