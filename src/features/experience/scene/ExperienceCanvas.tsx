@@ -1,44 +1,18 @@
 "use client";
 
-import { ContactShadows, Environment, OrbitControls, PerspectiveCamera } from "@react-three/drei";
+import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { type ComponentRef, Suspense, useEffect, useRef } from "react";
-import { MathUtils, PCFShadowMap, Spherical, Vector3 } from "three";
+import { ACESFilmicToneMapping, MathUtils, PCFShadowMap, Spherical, SRGBColorSpace, Vector3 } from "three";
 
-import { assetUrl } from "@/lib/assets";
 import { Landscape } from "./Landscape";
 import { LivingRoom } from "./LivingRoom";
+import { daylight, RoomLighting } from "./RoomLighting";
+import { RenderMonitor } from "./RenderMonitor";
+import { graphicsProfiles, type GraphicsQuality, type RenderSample } from "./graphics";
 
 const cameraPosition: [number, number, number] = [3.25, 2.1, 4.7];
 const cameraTarget: [number, number, number] = [0.05, 2.16, -1.5];
-
-function RoomLights() {
-  return (
-    <>
-      <Environment
-        files={assetUrl("environments/kiara-1-dawn-1k.hdr")}
-        environmentIntensity={0.25}
-        environmentRotation={[0, 0.5, 0]}
-      />
-      <hemisphereLight args={["#f3f6f8", "#b4a991", 1.0]} />
-      <directionalLight
-        position={[-8, 5.5, -10]}
-        color="#fff1da"
-        intensity={2.0}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-9}
-        shadow-camera-right={9}
-        shadow-camera-top={8}
-        shadow-camera-bottom={-7}
-        shadow-camera-far={30}
-        shadow-normalBias={0.026}
-        shadow-radius={2.3}
-      />
-      <directionalLight position={[4, 6, 5]} color="#fff8ef" intensity={0.45} />
-    </>
-  );
-}
 
 function SceneReady({ onReady }: { onReady: () => void }) {
   useEffect(onReady, [onReady]);
@@ -131,27 +105,37 @@ function RoomCamera({ resetToken }: { resetToken: number }) {
 
 type ExperienceCanvasProps = {
   resetToken: number;
+  quality: GraphicsQuality;
+  onSample?: (sample: RenderSample) => void;
   onReady: () => void;
 };
 
-export default function ExperienceCanvas({ resetToken, onReady }: ExperienceCanvasProps) {
+export default function ExperienceCanvas({ resetToken, quality, onSample, onReady }: ExperienceCanvasProps) {
+  const profile = graphicsProfiles[quality];
   return (
     <Canvas
       camera={{ position: cameraPosition, fov: 57, near: 0.05, far: 120 }}
       shadows={{ type: PCFShadowMap }}
-      dpr={[1, 1.5]}
+      dpr={[1, profile.maximumDpr]}
       frameloop="demand"
-      gl={{ alpha: false, antialias: true }}
+      gl={{
+        alpha: false,
+        antialias: true,
+        toneMapping: ACESFilmicToneMapping,
+        outputColorSpace: SRGBColorSpace,
+        toneMappingExposure: daylight.exposure,
+      }}
       style={{ width: "100%", height: "100%", touchAction: "none" }}
     >
       <color attach="background" args={["#282b27"]} />
       <Suspense fallback={null}>
-        <RoomLights />
+        <RoomLighting quality={quality} />
         <Landscape />
         <LivingRoom />
-        <ContactShadows position={[0, 0.048, -0.3]} scale={[8.5, 7]} far={0.8} opacity={0.34} blur={2.5} frames={1} resolution={512} color="#2e291f" />
+
         <RoomCamera resetToken={resetToken} />
         <SceneReady onReady={onReady} />
+        {onSample && <RenderMonitor key={quality} onSample={onSample} />}
       </Suspense>
     </Canvas>
   );

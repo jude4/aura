@@ -1,6 +1,7 @@
 import { useTexture } from "@react-three/drei";
 import { BackSide, SRGBColorSpace } from "three";
 import { assetUrl } from "@/lib/assets";
+import { GlassMaterial } from "./GlassMaterial";
 
 const paverColors = ["#b1aa97", "#b9b09e", "#aea795", "#b4ab98"];
 
@@ -9,7 +10,7 @@ function TerraceRail({ length, bays }: { length: number; bays: number }) {
     <group>
       <mesh position={[0, 0.53, 0]}>
         <planeGeometry args={[length, 1.02]} />
-        <meshBasicMaterial color="#becac6" opacity={0.06} transparent depthWrite={false} />
+        <GlassMaterial railing />
       </mesh>
       <mesh position={[0, 1.05, 0]}>
         <boxGeometry args={[length, 0.033, 0.045]} />

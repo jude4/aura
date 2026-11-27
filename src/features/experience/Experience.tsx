@@ -7,6 +7,8 @@ import Link from "next/link";
 import { Component, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { assetUrl } from "@/lib/assets";
 import { useExperience } from "./store";
+import { GraphicsPanel } from "./GraphicsPanel";
+import type { GraphicsQuality, RenderSample } from "./scene/graphics";
 
 const ExperienceCanvas = dynamic(() => import("./scene/ExperienceCanvas"), {
   ssr: false,
@@ -34,6 +36,9 @@ class SceneBoundary extends Component<
 export function Experience() {
   const resetToken = useExperience((state) => state.resetToken);
   const resetCamera = useExperience((state) => state.resetCamera);
+  const [quality, setQuality] = useState<GraphicsQuality>("balanced");
+  const [graphicsOpen, setGraphicsOpen] = useState(false);
+  const [sample, setSample] = useState<RenderSample | null>(null);
   const [sceneStatus, setSceneStatus] = useState<"loading" | "ready" | "failed">("loading");
   const markSceneReady = useCallback(() => setSceneStatus("ready"), []);
   const markSceneFailed = useCallback(() => setSceneStatus("failed"), []);
@@ -66,14 +71,28 @@ export function Experience() {
           )}
         </div>
         {sceneStatus === "ready" && (
-          <button
-            className="scene-button inline-flex items-center"
-            type="button"
-            onClick={resetCamera}
-            aria-label="Reset camera view"
-          >
-            <RotateCcw aria-hidden="true" size={16} /> <span>Reset view</span>
-          </button>
+          <div className="scene-actions flex items-center">
+            <button
+              className="scene-button inline-flex items-center"
+              type="button"
+              onClick={resetCamera}
+              aria-label="Reset camera view"
+            >
+              <RotateCcw aria-hidden="true" size={16} /> <span>Reset view</span>
+            </button>
+            <GraphicsPanel
+              quality={quality}
+              onQualityChange={(nextQuality) => {
+                setSample(null);
+                setQuality(nextQuality);
+              }}
+              onOpenChange={(open) => {
+                setGraphicsOpen(open);
+                if (!open) setSample(null);
+              }}
+              sample={sample}
+            />
+          </div>
         )}
       </footer>
 
@@ -90,7 +109,12 @@ export function Experience() {
         )}
         <div className="scene-canvas" aria-hidden={sceneStatus !== "ready"}>
           <SceneBoundary onFailure={markSceneFailed}>
-            <ExperienceCanvas resetToken={resetToken} onReady={markSceneReady} />
+            <ExperienceCanvas
+              resetToken={resetToken}
+              quality={quality}
+              onSample={graphicsOpen ? setSample : undefined}
+              onReady={markSceneReady}
+            />
           </SceneBoundary>
         </div>
         {sceneStatus === "loading" && (

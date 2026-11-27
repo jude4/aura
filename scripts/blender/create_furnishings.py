@@ -47,6 +47,32 @@ def textured_surface(material, hex_color, grain):
     return material
 
 
+def surface_roughness(material, field):
+    image = image_texture(material, f"{material.name} roughness",
+                          np.repeat(field[:, :, None], 3, axis=2), "Non-Color")
+    surface = material.node_tree.nodes.get("Principled BSDF")
+    material.node_tree.links.new(image.outputs["Color"], surface.inputs["Roughness"])
+
+
+def surface_normals(material, height, strength):
+    dy = np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)
+    dx = np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)
+    vectors = np.stack((-dx * strength, -dy * strength, np.ones_like(height)), axis=-1)
+    normals = vectors / np.linalg.norm(vectors, axis=-1, keepdims=True)
+    texture = image_texture(material, f"{material.name} normals", normals * .5 + .5, "Non-Color")
+    normal = material.node_tree.nodes.new("ShaderNodeNormalMap")
+    surface = material.node_tree.nodes.get("Principled BSDF")
+    material.node_tree.links.new(texture.outputs["Color"], normal.inputs["Color"])
+    material.node_tree.links.new(normal.outputs["Normal"], surface.inputs["Normal"])
+
+
+def coat(material, weight, roughness):
+    surface = material.node_tree.nodes.get("Principled BSDF")
+    surface.inputs["Coat Weight"].default_value = weight
+    surface.inputs["Coat Roughness"].default_value = roughness
+    return material
+
+
 def textile(name, hex_color, weave, roughness, ribbed=False):
     x, y = np.meshgrid(np.arange(128), np.arange(128))
     rng = np.random.default_rng(97)
@@ -59,28 +85,39 @@ def textile(name, hex_color, weave, roughness, ribbed=False):
     grain = 1 + weave * (height + .29 * heather + .22 * rng.normal(size=x.shape))
     material = textured_surface(matte(name, hex_color, roughness), hex_color, grain)
 
-    # The normal image records the weave instead of baking highlights into its color.
-    dy = np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)
-    dx = np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)
-    vectors = np.stack((-dx * weave, -dy * weave, np.ones_like(height)), axis=-1)
-    normals = vectors / np.linalg.norm(vectors, axis=-1, keepdims=True)
-    texture = image_texture(material, f"{name} normals", normals * .5 + .5, "Non-Color")
-    normal = material.node_tree.nodes.new("ShaderNodeNormalMap")
+    surface_normals(material, height, weave)
     surface = material.node_tree.nodes.get("Principled BSDF")
-    material.node_tree.links.new(texture.outputs["Color"], normal.inputs["Color"])
-    material.node_tree.links.new(normal.outputs["Normal"], surface.inputs["Normal"])
+    surface.inputs["Sheen Weight"].default_value = .35
+    surface.inputs["Sheen Roughness"].default_value = .76
+    surface.inputs["Sheen Tint"].default_value = (*(.055 + .30 * linear(c) for c in srgb(hex_color)), 1)
     return material
 
 
-def travertine():
-    color = "c6b195"
-    x, y = np.meshgrid(np.arange(256) / 256, np.arange(256) / 256)
-    rng = np.random.default_rng(12)
-    band = 2 * pi * y + .42 * np.sin(2 * pi * x) + .095 * np.sin(6 * pi * x)
-    grain = 1 + .073 * np.sin(3 * band) + .053 * np.cos(10 * band)
-    grain += .030 * rng.normal(size=x.shape)
-    grain -= .13 * (rng.uniform(size=x.shape) < .022)
-    return textured_surface(matte("Brushed travertine slab", color, .56), color, grain)
+def leather_surface():
+    size = 128
+    rng = np.random.default_rng(43)
+    frequency_x, frequency_y = np.meshgrid(np.fft.fftfreq(size), np.fft.fftfreq(size))
+    radius_squared = frequency_x ** 2 + frequency_y ** 2
+    noise = np.fft.fft2(rng.normal(size=(size, size)))
+    pores = np.fft.ifft2(noise * np.exp(-65 * radius_squared)).real
+    patina = np.fft.ifft2(noise * np.exp(-420 * radius_squared)).real
+    pores /= pores.std()
+    patina /= patina.std()
+    height = np.tanh(pores)
+    color = "77513a"
+    material = textured_surface(matte("Cognac saddle leather", color, .57), color,
+                                1 + .024 * height + .054 * np.tanh(patina))
+    surface_normals(material, height, .13)
+    surface_roughness(material, .57 + .085 * height + .038 * np.tanh(patina))
+    return coat(material, .24, .44)
+
+
+def walnut_surface(name, color):
+    x, y = np.meshgrid(np.arange(128) / 128, np.arange(128) / 128)
+    bands = 2 * pi * x + .17 * np.sin(2 * pi * y) + .05 * np.sin(6 * pi * y + 2 * pi * x)
+    grain = .05 * np.sin(6 * bands) + .031 * np.sin(15 * bands) + .021 * np.cos(36 * bands)
+    material = textured_surface(matte(name, color, .52), color, 1 + grain)
+    return coat(material, .19, .45)
 
 
 def matte(name, color, roughness=0.75, metalness=0):
@@ -198,7 +235,7 @@ def bevelled(name, loc, size, radius, material, rotation=(0, 0, 0)):
     return obj
 
 
-def tube(name, points, radii, material, sides=8):
+def tube(name, points, radii, material, sides=8, long_grain=False):
     """Create a tapered circular section along a sampled 3D path."""
     vertices, faces = [], []
     samples = [Vector(point) for point in points]
@@ -218,7 +255,19 @@ def tube(name, points, radii, material, sides=8):
             faces.append((i * sides + side, i * sides + next_side,
                           (i + 1) * sides + next_side, (i + 1) * sides + side))
     faces.append(tuple(range((len(samples) - 1) * sides, len(samples) * sides)))
-    return mesh(name, vertices, faces, material)
+    obj = mesh(name, vertices, faces, material)
+    if long_grain:
+        distances = [0]
+        for current, previous in zip(samples[1:], samples):
+            distances.append(distances[-1] + (current - previous).length)
+        uv = obj.data.uv_layers.active.data
+        for polygon in obj.data.polygons[1:-1]:
+            side_positions = [obj.data.loops[index].vertex_index % sides for index in polygon.loop_indices]
+            seam = max(side_positions) - min(side_positions) > 1
+            for loop_index, side in zip(polygon.loop_indices, side_positions):
+                ring = obj.data.loops[loop_index].vertex_index // sides
+                uv[loop_index].uv = (1 if seam and side == 0 else side / sides, distances[ring] / .5)
+    return obj
 
 
 def lathe(name, location, profile, material, sides=48):
@@ -300,22 +349,24 @@ def sectional():
 
 
 def lounge_chair():
-    wood = matte("Dark stained walnut", "3d2d24", .50)
-    leather = textile("Cognac saddle leather", "895637", .09, .68)
+    wood = walnut_surface("Dark stained walnut", "472f22")
+    leather = leather_surface()
     leather_edge = matte("Burnished saddle edge", "5e3928", .73)
 
     for side in (-1, 1):
         sx = side * .338
-        tube("Front tapered leg", [(sx * 1.10, -.35, .032), (sx, -.298, .372)], [.026, .035], wood, 14)
+        tube("Front tapered leg", [(sx * 1.10, -.35, .032), (sx, -.298, .372)],
+             [.026, .035], wood, 14, long_grain=True)
         tube("Sloped back leg and upright", [(sx * 1.11, .416, .032), (sx, .306, .315),
                                               (sx * .98, .367, .595), (sx * .94, .403, .824)],
-             [.027, .040, .036, .026], wood, 14)
-        tube("Seat side rail", [(sx, -.305, .338), (sx, .302, .319)], [.036, .041], wood, 14)
+             [.027, .040, .036, .026], wood, 14, long_grain=True)
+        tube("Seat side rail", [(sx, -.305, .338), (sx, .302, .319)], [.036, .041], wood, 14, long_grain=True)
         tube("Front armrest support", [(sx, -.236, .34), (sx * 1.01, -.188, .563)],
-             [.027, .029], wood, 14)
+             [.027, .029], wood, 14, long_grain=True)
         cushion("Rounded walnut armrest", (sx, .051, .568), (.091, .62, .051), .045, wood)
     for y in (-.284, .265):
-        tube("Transverse under-seat rails", [(-.34, y, .32), (.34, y, .32)], [.032, .032], wood)
+        tube("Transverse under-seat rails", [(-.34, y, .32), (.34, y, .32)], [.032, .032], wood,
+             long_grain=True)
     cushion("Saddle seat edge", (0, -.007, .367), (.66, .663, .094), .15, leather_edge,
             (radians(-5), 0, 0))
     cushion("Saddle seat", (0, -.015, .4), (.662, .666, .105), .157, leather,
@@ -325,9 +376,10 @@ def lounge_chair():
 
 
 def coffee_table():
-    stone = travertine()
-    dark = matte("Walnut trestle", "5d3c29", .56)
-    ceramic = matte("Unglazed moss ceramic", "53523b", .61)
+    # The web scene binds the local scanned marble maps to this material.
+    stone = matte("Honed marble slab", "d7cbbc", .46)
+    dark = walnut_surface("Walnut trestle", "5e4837")
+    ceramic = coat(matte("Satin moss ceramic", "53523b", .55), .23, .45)
     cream = matte("Book paper", "d7ccad", .9)
     covers = [matte("Book jacket, clay", "714b3d"), matte("Book jacket, ivory", "ded0ae")]
 
@@ -335,7 +387,12 @@ def coffee_table():
         bevelled("Splayed walnut pedestal", (x, 0, .164), (.15, .79, .325), .031, dark,
                  (0, radians(7 if x < 0 else -7), 0))
     bevelled("Inset table stretcher", (0, -.018, .205), (1.15, .28, .12), .024, dark)
-    cushion("Rounded travertine tabletop", (0, 0, .346), (1.82, .96, .122), .23, stone, uv_scale=1.4)
+    tabletop = cushion("Rounded marble tabletop", (0, 0, .346), (1.82, .96, .122), .23, stone)
+    uv = tabletop.data.uv_layers.active.data
+    for index, loop in enumerate(tabletop.data.loops):
+        x, y, z = tabletop.data.vertices[loop.vertex_index].co
+        # Project at an angle so the veins continue from the face across the eased edge.
+        uv[index].uv = (.5 + .52 * x + .14 * z, .5 + .52 * y + .48 * z)
 
     for i, scale in enumerate((1.0, .82)):
         z = .428 + i * .037
@@ -381,15 +438,32 @@ def leaf(name, start, angle, length, width, lift, bank, material):
         for j in range(segments):
             p = i * (segments + 1) + j
             faces.append((p, p + segments + 1, p + segments + 2, p + 1))
-    return mesh(name, points, faces, material)
+    obj = mesh(name, points, faces, material)
+    uv = obj.data.uv_layers.active.data
+    for index, loop in enumerate(obj.data.loops):
+        row, column = divmod(loop.vertex_index, segments + 1)
+        uv[index].uv = (column / segments, row / steps)
+    return obj
+
+
+def ficus_leaf_surface(name, color):
+    u, v = np.meshgrid(np.linspace(-1, 1, 128), np.linspace(0, 1, 128))
+    distance = np.abs(u)
+    midrib = np.exp(-((u / .023) ** 2)) * (1 - .75 * v)
+    rib_phase = 2 * pi * (8 * v - 2.3 * distance - .41 * distance ** 2)
+    veins = np.maximum(0, np.cos(rib_phase)) ** 13 * (1 - distance ** 1.5)
+    grain = 1 + .11 * midrib + .042 * veins + .095 * v - .069 * distance ** 2
+    material = textured_surface(matte(name, color, .46), color, grain)
+    surface_normals(material, .25 * midrib + .11 * veins, .29)
+    return coat(material, .28, .36)
 
 
 def plant():
     pot = matte("Graphite stoneware", "4c4a41", .66)
     soil = matte("Potting soil", "30291e", .97)
     bark = matte("Ficus bark", "685446", .84)
-    leaves = [matte(f"Ficus foliage {idx + 1}", color, .45)
-              for idx, color in enumerate(("354831", "435739", "596948", "2f412d"))]
+    leaves = [ficus_leaf_surface(f"Ficus foliage {idx + 1}", color)
+              for idx, color in enumerate(("435438", "4b5c3d", "566646", "374a36"))]
 
     lathe("Tapered stoneware planter", (0, 0, 0), [
         (.225, .001), (.241, .018), (.261, .059), (.291, .382), (.294, .417),

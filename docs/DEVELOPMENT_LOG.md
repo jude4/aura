@@ -1,5 +1,14 @@
 # Development log
 
+## 2026-11-27 — Phase 3 rendering and visual quality
+
+- Compared matched 1440 × 900 Chromium renders from Phase 2 and Phase 3. Replaced the pink dawn reflections with the neutral-warm Lebombo indoor HDRI, tuned exposure and sunlight, and kept the alpine view clear through angle-dependent glass reflections. The ceiling reads brighter, the stone and linen are less pink, and the marble tabletop and leather show more distinct surface detail.
+- Added local AO texture data, revised Blender furnishings, and kept the daylight rig independent of the finishes. The lighting uses ACES Filmic with sRGB output, filtered direct shadows, contact shadows, and localized pendant and hearth glow.
+- Verified the five original GLBs by reimporting them in Blender 4.3.2 and decoded all twenty WebP PBR maps.
+- Verified the Graphics panel on a 960 × 600 Chromium viewport with a device scale of 1.6. Balanced rendered 1296 × 810 and measured 1.3 FPS. High rendered 1536 × 960 and measured 0.3 FPS. The opening view reported 297 draw calls and 81,766 triangles in both profiles. These single samples used headless SwiftShader software rendering. Physical GPU performance remains unmeasured.
+- Passed `npm run lint`, `npm run typecheck`, and `npm run build`. The static export includes both routes with byte-equivalent local assets.
+- Browser checks passed for entry, direct room load and reload, keyboard and pointer orbit and zoom, camera reset, and return to entry. Checked the Graphics panel and room at 390 × 844 and verified the rendered still with WebGL disabled. Chromium loaded all six GLBs, twenty PBR maps, and the HDRI from the static host.
+
 ## 2026-11-27 — Phase 2 living room refinement
 
 - Refined the opening camera, fireplace detailing, illuminated oak library, jointed concrete, and mezzanine gallery. Added a paved terrace with railings in the foreground of the alpine view.

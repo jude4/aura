@@ -1,6 +1,6 @@
 # Working on AURA
 
-AURA is a static, browser-based architectural experience. The current implementation covers the main living room in Phase 2. Use the phase boundaries to keep work within the requested scope. [Roadmap](docs/ROADMAP.md)
+AURA is a static, browser-based architectural experience. The current implementation covers the main living room and its Phase 3 rendering pipeline. Use the phase boundaries to keep work within the requested scope. [Roadmap](docs/ROADMAP.md)
 
 ## Development
 

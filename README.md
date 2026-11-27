@@ -1,6 +1,6 @@
 # AURA
 
-AURA is a static, immersive web experience set in a contemporary alpine residence. Phase 2 opens the double-height living room to interactive viewing, with furnished interiors and a mountain landscape beyond the panoramic glazing.
+AURA is a static, immersive web experience set in a contemporary alpine residence. The double-height living room looks out across an alpine landscape through panoramic glazing. Phase 3 refines its real-time materials, lighting, and shadows.
 
 ## Run locally
 
@@ -12,6 +12,8 @@ npm run dev
 ```
 
 Open `http://localhost:3000` and select **Explore the living room**, or go directly to `http://localhost:3000/living-room/`. Drag to orbit and use the mouse wheel or a two-finger pinch to zoom. Focus the room with Tab and use the arrow keys to orbit and + or − to zoom. **Reset view** restores the original camera. The page shows a still rendered from the scene during loading or when interactive 3D is unavailable. Interactive viewing requires WebGL 2.
+
+Open **Graphics** to choose Balanced or High and inspect render size, draw calls, and triangles. The panel briefly samples frame rate when opened or when quality changes. Balanced is the default each time the room opens. Both profiles render on demand so the scene can rest while idle.
 
 ## Verify and deploy
 

@@ -22,4 +22,11 @@ Phase 2 replaces the temporary scene with the original residence's main living r
 - The scene works in a static export. AURA uses no database, authentication, persistent user preference storage, external asset storage, separate backend, or external AI integration.
 - Validate the scene in a WebGL 2 browser and run lint, TypeScript, and production export checks.
 
+## Phase 3 scope
+
+Improve the visual quality of the same living room. The material pipeline uses sRGB albedo maps and linear normal, roughness, and ambient occlusion data. Glass preserves a clear view of the Alps with angle-dependent reflection. The daylight rig combines local HDR image-based lighting, a real-time directional sun, filtered direct shadows, and subtle contact occlusion. ACES Filmic tone mapping and sRGB output establish the photographic response.
+
+- Provide Balanced and High graphics profiles and an on-demand diagnostics view.
+- Compare matching browser captures, verify that entry, orbit, zoom, reset, and fallback remain usable, and run lint, types, and production export checks.
+
 Later phases cover additional rooms, advanced navigation, interior customization, object interactions, weather, time-of-day controls, and simulated smart-home devices.

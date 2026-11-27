@@ -1,12 +1,12 @@
-import type { ThreeElements } from "@react-three/fiber";
 import { Clone, RoundedBox, useGLTF } from "@react-three/drei";
 import { useLayoutEffect, useRef } from "react";
-import { AdditiveBlending, DoubleSide, type InstancedMesh, Matrix4, Quaternion, Shape, Vector3 } from "three";
+import { AdditiveBlending, DoubleSide, type InstancedMesh, Matrix4, type MeshPhysicalMaterialParameters, Quaternion, Shape, Vector3 } from "three";
 
 import { assetUrl } from "@/lib/assets";
+import { GlassMaterial } from "./GlassMaterial";
 
 type Vector = [number, number, number];
-type Finish = ThreeElements["meshStandardMaterial"];
+type Finish = MeshPhysicalMaterialParameters;
 
 type BlockProps = {
   position: Vector;
@@ -22,17 +22,17 @@ export type ArchitectureMaterials = {
   concrete: Finish;
 };
 
-const metal: Finish = { color: "#302d28", metalness: 0.44, roughness: 0.43 };
+const metal: Finish = { color: "#373632", metalness: 0.59, roughness: 0.43 };
 const char: Finish = { color: "#242322", roughness: 0.95 };
-const brass: Finish = { color: "#9d744b", metalness: 0.66, roughness: 0.46 };
-const brushedBronze: Finish = { color: "#5a4b37", metalness: 0.72, roughness: 0.48 };
-const lampStrip: Finish = { color: "#e3ca9a", emissive: "#e3b276", emissiveIntensity: 1.35 };
+const brass: Finish = { color: "#b3976a", metalness: 0.88, roughness: 0.29 };
+const brushedBronze: Finish = { color: "#827059", metalness: 0.82, roughness: 0.38 };
+const lampStrip: Finish = { color: "#ead7b6", emissive: "#ffe0ad", emissiveIntensity: 1.02 };
 
 function Block({ position, dimensions, finish, castShadow = true }: BlockProps) {
   return (
     <mesh position={position} castShadow={castShadow} receiveShadow>
       <boxGeometry args={dimensions} />
-      <meshStandardMaterial {...finish} />
+      <meshPhysicalMaterial {...finish} />
     </mesh>
   );
 }
@@ -73,7 +73,7 @@ function RepeatedBlocks({
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, blocks.length]} castShadow={castShadow} receiveShadow>
       <boxGeometry />
-      <meshStandardMaterial {...finish} />
+      <meshPhysicalMaterial {...finish} />
     </instancedMesh>
   );
 }
@@ -120,14 +120,14 @@ function Glazing({ width, bays }: { width: number; bays: number }) {
       <Block position={[0, 6.065, 0]} dimensions={[width, 0.12, 0.21]} finish={metal} />
       <mesh position={[0, 3.06, 0.01]}>
         <planeGeometry args={[width, 5.99]} />
-        <meshBasicMaterial color="#c7dfeb" opacity={0.043} transparent depthWrite={false} />
+        <GlassMaterial />
       </mesh>
     </group>
   );
 }
 
 function Gallery({ oak }: { oak: Finish }) {
-  const fascia = { ...oak, color: "#6e6352" };
+  const fascia = { ...oak, color: "#988971" };
 
   return (
     <group name="Upper gallery">
@@ -143,7 +143,7 @@ function Gallery({ oak }: { oak: Finish }) {
       {[-2.795, -1.322, 0.162, 1.638].map((z) => (
         <mesh key={z} position={[4.391, 4.377, z]} rotation={[0, Math.PI / 2, 0]}>
           <planeGeometry args={[1.414, 0.995]} />
-          <meshBasicMaterial color="#9bacac" side={DoubleSide} opacity={0.09} transparent depthWrite={false} />
+          <GlassMaterial railing />
         </mesh>
       ))}
     </group>
@@ -169,7 +169,34 @@ function Pendant() {
       </mesh>
       <mesh position={[0, -1.76, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.92, 0.015, 8, 72]} />
-        <meshStandardMaterial color="#fff0d7" emissive="#ffd193" emissiveIntensity={1.75} />
+        <meshStandardMaterial color="#fff0d7" emissive="#ffe5bf" emissiveIntensity={1.65} />
+      </mesh>
+      <mesh position={[0, -1.775, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2.08, 2.08]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          side={DoubleSide}
+          forceSinglePass
+          blending={AdditiveBlending}
+          vertexShader={`
+            varying vec2 surface;
+            void main() {
+              surface = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `}
+          fragmentShader={`
+            varying vec2 surface;
+            void main() {
+              float distanceToRing = abs(length(surface - 0.5) * 2.08 - 0.92);
+              float halo = 1.0 - smoothstep(0.014, 0.071, distanceToRing);
+              gl_FragColor = vec4(0.94, 0.48, 0.18, halo * halo * 0.13);
+              #include <tonemapping_fragment>
+              #include <colorspace_fragment>
+            }
+          `}
+        />
       </mesh>
     </group>
   );
@@ -257,7 +284,7 @@ function FireGlow() {
 }
 
 function Fireplace({ travertine }: { travertine: Finish }) {
-  const hearth = { ...travertine, color: "#a89a85" };
+  const hearth = { ...travertine, color: "#c7bca8", clearcoat: 0.09, clearcoatRoughness: 0.51 };
   const joints = { color: "#8a7f70", roughness: 1 };
 
   return (
@@ -285,7 +312,7 @@ function Fireplace({ travertine }: { travertine: Finish }) {
       ))}
       <Block position={[0, 0.044, 0.37]} dimensions={[2.37, 0.085, 0.58]} finish={metal} />
       <RoundedBox args={[2.61, 0.135, 0.78]} position={[0, 0.143, 0.386]} radius={0.012} smoothness={3} castShadow receiveShadow>
-        <meshStandardMaterial {...hearth} />
+        <meshPhysicalMaterial {...hearth} />
       </RoundedBox>
       <mesh position={[0.02, 0.357, 0.277]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.046, 0.067, 1.05, 10]} />
@@ -310,8 +337,8 @@ function Fireplace({ travertine }: { travertine: Finish }) {
 
 function Bookcase({ oak }: { oak: Finish }) {
   const flowers = useGLTF(assetUrl("models/third-party/glass-vase-flowers.glb"), false, false);
-  const lining = { ...oak, color: "#706759" };
-  const fronts = { ...oak, color: "#b7a38b" };
+  const lining = { ...oak, color: "#8c8170" };
+  const fronts = { ...oak, color: "#c5b49b" };
   const bookColors = ["#918774", "#72786c", "#a29780", "#6c564d", "#b7a990"];
   const shelves = [0.85, 1.48, 2.105, 2.72, 3.38];
 
@@ -328,7 +355,7 @@ function Bookcase({ oak }: { oak: Finish }) {
       {[-0.366, 0.366].map((x) => (
         <group key={x} position={[x, 0.459, 0.264]}>
           <RoundedBox args={[0.718, 0.726, 0.447]} radius={0.008} smoothness={2} castShadow receiveShadow>
-            <meshStandardMaterial {...fronts} />
+            <meshPhysicalMaterial {...fronts} />
           </RoundedBox>
           <Block position={[x > 0 ? -0.292 : 0.292, 0.166, 0.232]} dimensions={[0.012, 0.192, 0.024]} finish={brushedBronze} />
         </group>
@@ -341,7 +368,7 @@ function Bookcase({ oak }: { oak: Finish }) {
         </group>
       ))}
       {[1.348, 2.571, 3.614].map((y) => (
-        <pointLight key={y} position={[0, y, 0.371]} color="#ffca8b" intensity={0.70} distance={1.18} />
+        <pointLight key={y} position={[0, y, 0.371]} color="#ffdbad" intensity={0.55} distance={1.18} />
       ))}
       {[0.883, 2.138, 3.413].map((y, row) => (
         <group key={y} position={[row % 2 ? -0.03 : -0.52, y, 0.262]}>
@@ -377,8 +404,8 @@ function Bookcase({ oak }: { oak: Finish }) {
 
 export function Architecture({ materials }: { materials: ArchitectureMaterials }) {
   const { oak, panel, concrete, travertine } = materials;
-  const ceiling = { ...panel, color: "#998674" };
-  const slats = { ...panel, color: "#b4a187" };
+  const ceiling = { ...panel, color: "#baad98", clearcoat: 0.06, clearcoatRoughness: 0.67 };
+  const slats = { ...panel, color: "#bfaf95" };
   const concreteJoint = { color: "#897e70", roughness: 1 };
 
   return (
