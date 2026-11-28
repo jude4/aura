@@ -13,7 +13,7 @@ export const walkSpeeds = {
 export type WalkSpeed = keyof typeof walkSpeeds;
 
 export type WeatherCondition = "clear" | "cloudy" | "rainy";
-export type TimeOfDay = "dawn" | "day" | "dusk" | "night";
+export type TimeOfDay = "sunrise" | "morning" | "midday" | "afternoon" | "sunset" | "bluehour" | "midnight";
 
 export type DesignPreset = "contemporary" | "scandinavian" | "japandi" | "industrial" | "minimalist" | "luxury";
 
@@ -38,6 +38,10 @@ export type ExperienceState = {
   setWeather: (condition: WeatherCondition) => void;
   timeOfDay: TimeOfDay;
   setTimeOfDay: (period: TimeOfDay) => void;
+  timeHour: number; // 0 to 24 continuous hour value
+  setTimeHour: (hour: number) => void;
+  isAutoTimeProgression: boolean;
+  setAutoTimeProgression: (auto: boolean) => void;
   // Customization
   preset: DesignPreset;
   applyPreset: (preset: DesignPreset) => void;
@@ -77,8 +81,23 @@ export const useExperience = create<ExperienceState>((set) => ({
   })),
   weather: "clear",
   setWeather: (condition) => set({ weather: condition }),
-  timeOfDay: "day",
-  setTimeOfDay: (period) => set({ timeOfDay: period }),
+  timeOfDay: "midday",
+  setTimeOfDay: (period) => {
+    const hours: Record<TimeOfDay, number> = {
+      sunrise: 6,
+      morning: 9,
+      midday: 12,
+      afternoon: 15,
+      sunset: 18,
+      bluehour: 19.5,
+      midnight: 0,
+    };
+    set({ timeOfDay: period, timeHour: hours[period] });
+  },
+  timeHour: 12,
+  setTimeHour: (timeHour) => set({ timeHour }),
+  isAutoTimeProgression: false,
+  setAutoTimeProgression: (isAutoTimeProgression) => set({ isAutoTimeProgression }),
   // Customization
   preset: "contemporary",
   applyPreset: (preset) => {

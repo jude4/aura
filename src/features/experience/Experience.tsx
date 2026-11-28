@@ -10,6 +10,7 @@ import { type NavigationMode, useExperience, walkSpeeds } from "./store";
 import type { WeatherCondition, TimeOfDay } from "./store";
 import { GraphicsPanel } from "./navigation/GraphicsPanel";
 import { CustomizationPanel } from "./navigation/CustomizationPanel";
+import { TimeOfDayPanel } from "./navigation/TimeOfDayPanel";
 import { NavigationHelp } from "./navigation/NavigationHelp";
 import { RoomPanel, type RoomPanelId } from "./navigation/RoomPanel";
 import { TouchMovement } from "./navigation/TouchMovement";
@@ -215,54 +216,39 @@ export function Experience() {
           )}
         </div>
         {ready && (
-          <div className="scene-actions flex items-center">
-            <div className="navigation-modes" role="group" aria-label="Navigation mode">
-              <button type="button" className="scene-button" aria-pressed={mode === "guided"} onClick={() => changeMode("guided")}>
-                <Compass aria-hidden="true" size={16} /> Guided
-              </button>
-              <button type="button" className="scene-button" aria-pressed={mode === "walk"} onClick={() => changeMode("walk")}>
-                <Footprints aria-hidden="true" size={16} /> Walk
-              </button>
-            </div>
-            {mode === "guided" && (
-              <button className="scene-button inline-flex items-center" type="button" onClick={() => openPanel("views")}>
-                <Waypoints aria-hidden="true" size={16} /> Views
-              </button>
-            )}
-            {mode === "walk" && !isTouch && (
-              <button className="scene-button inline-flex items-center" type="button" onClick={toggleMouse}>
-                <Mouse aria-hidden="true" size={16} /> {mouseLocked ? "Release mouse" : "Lock mouse"}
-              </button>
-            )}
-            <button className="scene-button icon-button" type="button" onClick={resetCamera} aria-label="Reset camera view" title="Reset view">
-              <RotateCcw aria-hidden="true" size={17} />
-            </button>
-          </div>
-          <div className="secondary-controls">
-            <GraphicsPanel
-              quality={quality}
-              onQualityChange={(next) => {
-                setSample(null);
-                setQuality(next);
-              }}
-              sample={sample}
-            />
-            <div className="controls-group">
-              <button className="scene-button icon-button" type="button" aria-label="Weather" title="Weather" onClick={() => openPanel("weather")}>
-                <svg xmlns="http://www.w3.org/2000/svg" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx={12} cy={12} r={5} />
-                  <line x1={12} y1={8} x2={12} y2={12} />
-                  <line x1={8} y1={12} x2={12} y2={16} />
-                </svg>
+          <>
+            <div className="scene-actions flex items-center">
+              <div className="navigation-modes" role="group" aria-label="Navigation mode">
+                <button type="button" className="scene-button" aria-pressed={mode === "guided"} onClick={() => changeMode("guided")}>
+                  <Compass aria-hidden="true" size={16} /> Guided
                 </button>
-                <button className="scene-button icon-button" type="button" aria-label="Time" title="Time" onClick={() => openPanel("time")}>
-                  <svg xmlns="http://www.w3.org/2000/svg" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="3" y="11" width="5" height="11"></rect><circle cx="8" cy="12" r="1"></circle><circle cx={21} cy="12" r="1"></circle>
-                  </svg>
+                <button type="button" className="scene-button" aria-pressed={mode === "walk"} onClick={() => changeMode("walk")}>
+                  <Footprints aria-hidden="true" size={16} /> Walk
                 </button>
               </div>
+              {mode === "guided" && (
+                <button className="scene-button inline-flex items-center" type="button" onClick={() => openPanel("views")}>
+                  <Waypoints aria-hidden="true" size={16} /> Views
+                </button>
+              )}
+              {mode === "walk" && !isTouch && (
+                <button className="scene-button inline-flex items-center" type="button" onClick={toggleMouse}>
+                  <Mouse aria-hidden="true" size={16} /> {mouseLocked ? "Release mouse" : "Lock mouse"}
+                </button>
+              )}
+              <button className="scene-button icon-button" type="button" onClick={resetCamera} aria-label="Reset camera view" title="Reset view">
+                <RotateCcw aria-hidden="true" size={17} />
+              </button>
             </div>
-          </div>
+            <div className="scene-actions flex items-center gap-2">
+              <button className="scene-button icon-button" type="button" aria-label="Time of day" title="Time of day" onClick={() => openPanel("time")}>
+                <svg xmlns="http://www.w3.org/2000/svg" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx={12} cy={12} r={10} />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+              </button>
+            </div>
+          </>
         )}
       </footer>
 
@@ -326,6 +312,7 @@ export function Experience() {
           />
         )}
         {panel === "customization" && <CustomizationPanel />}
+        {panel === "time" && <TimeOfDayPanel />}
       </RoomPanel>
     </main>
   );

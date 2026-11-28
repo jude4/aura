@@ -1,149 +1,152 @@
-import { ContactShadows, Environment, hemisphereLight } from "@react-three/drei";
+import { ContactShadows, Environment, Sky } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useRef } from "react";
+import { Color, DirectionalLight, MathUtils, Vector3 } from "three";
 import { useExperience } from "@/features/experience/store";
 import { assetUrl } from "@/lib/assets";
 import { graphicsProfiles, type GraphicsQuality } from "./graphics";
 
-// Lighting profiles indexed by time-of-day and weather.
-// Each profile defines: sun position, sun color, exposure, sky intensity,
-// and optional sky color gradient overrides.
-type LightingProfile = {
-  sunPosition: [number, number, number];
-  sunColor: string;
-  exposure: number;
-  skyIntensity: number;
-  // Optional: override the default sky gradient colors
-  skyColorStart?: string;
-  skyColorEnd?: string;
-};
+// Helper function to calculate sun position (azimuth, elevation) based on time (0-24h)
+function calculateSunState(timeHour: number) {
+  // Convert 0-24 hours to angle (-PI to PI), midnight = -PI, noon = 0
+  const angle = ((timeHour - 12) / 12) * Math.PI;
 
-const lightingProfiles: Record<string, LightingProfile> = {
-  // Day + Clear
-  "clear-day": {
-    sunPosition: [-8.5, 5.7, -7.2],
-    sunColor: "#fff3df",
-    exposure: 1.025,
-    skyIntensity: 0.48,
-  },
-  // Day + Cloudy
-  "cloudy-day": {
-    sunPosition: [-8.5, 5.7, -7.2],
-    sunColor: "#e0e7ef",
-    exposure: 1.025,
-    skyIntensity: 0.48,
-    skyColorStart: "#c8d6e5",
-    skyColorEnd: "#8992a5",
-  },
-  // Day + Rainy
-  "rainy-day": {
-    sunPosition: [-8.5, 5.7, -7.2],
-    sunColor: "#b0c4de",
-    exposure: 1.025,
-    skyIntensity: 0.48,
-    skyColorStart: "#a3c1e7",
-    skyColorEnd: "#7fb3e6",
-  },
-  // Dawn + Clear
-  "clear-dawn": {
-    sunPosition: [-9.5, 6.5, -8.5],
-    sunColor: "#ff8c42",
-    exposure: 0.9,
-    skyIntensity: 0.55,
-  },
-  // Dawn + Cloudy
-  "cloudy-dawn": {
-    sunPosition: [-9.5, 6.5, -8.5],
-    sunColor: "#ff8c42",
-    exposure: 0.9,
-    skyIntensity: 0.55,
-    skyColorStart: "#c8d6e5",
-    skyColorEnd: "#8992a5",
-  },
-  // Dusk + Clear
-  "clear-dusk": {
-    sunPosition: [-7.5, 4.5, -6.5],
-    sunColor: "#ff6b6b",
-    exposure: 1.1,
-    skyIntensity: 0.5,
-  },
-  // Dusk + Cloudy
-  "cloudy-dusk": {
-    sunPosition: [-7.5, 4.5, -6.5],
-    sunColor: "#ff6b6b",
-    exposure: 1.1,
-    skyIntensity: 0.5,
-    skyColorStart: "#c8d6e5",
-    skyColorEnd: "#8992a5",
-  },
-  // Night + Clear
-  "clear-night": {
-    sunPosition: [-6.5, 3.0, -5.5],
-    sunColor: "#4a90e2",
-    exposure: 1.35,
-    skyIntensity: 0.3,
-  },
-  // Night + Cloudy
-  "cloudy-night": {
-    sunPosition: [-6.5, 3.0, -5.5],
-    sunColor: "#4a90e2",
-    exposure: 1.35,
-    skyIntensity: 0.3,
-    skyColorStart: "#a3c1e7",
-    skyColorEnd: "#7fb3e6",
-  },
-};
+  // Elevation follows a curve: max at noon (12), min at midnight (0/24)
+  const elevation = Math.sin((timeHour / 24) * Math.PI * 2 - Math.PI / 2);
+  const azimuth = Math.cos(angle);
 
-function getProfile(quality: GraphicsQuality): LightingProfile {
-  const timeKey = ` ${useExperience.getState().timeOfDay}-${useExperience.getState().weather}`;
-  const base = lightingProfiles[`${useExperience.getState().weather}-${useExperience.getState().timeOfDay}` as keyof typeof lightingProfiles];
-  // Fallback to day+clear if profile not found
-  const profile = base || lightingProfiles["clear-day"];
+  // Map elevation to 3D spherical coordinate position for Three.js
+  const distance = 45;
+  const phi = MathUtils.degToRad(90 - elevation * 60); // Sun angle from zenith
+  const theta = MathUtils.degToRad(azimuth * 120 - 45); // Sun direction angle
+
+  const sunPosition = new Vector3().setFromSphericalCoords(distance, phi, theta);
+
+  // Dynamic light intensity and colors based on elevation
+  let sunIntensity = 0;
+  let sunColor = new Color("#ffffff");
+  let skyColor = new Color("#eff5fb");
+  let groundColor = new Color("#b5a795");
+  let ambientIntensity = 0.5;
+
+  if (elevation > 0.1) {
+    // Daytime
+    const t = MathUtils.smoothstep(elevation, 0.1, 1.0);
+    sunIntensity = MathUtils.lerp(1.2, 2.5, t);
+    sunColor.setHSL(0.1, 0.8, MathUtils.lerp(0.6, 0.9, t)); // Warm golden to crisp daylight
+    skyColor.setHSL(0.6, 0.5, MathUtils.lerp(0.7, 0.9, t));
+    groundColor.setHSL(0.08, 0.2, 0.6);
+    ambientIntensity = MathUtils.lerp(0.6, 1.0, t);
+  } else if (elevation > -0.1) {
+    // Twilight / Sunrise / Sunset
+    const t = MathUtils.smoothstep(elevation, -0.1, 0.1);
+    sunIntensity = MathUtils.lerp(0.1, 1.2, t);
+    sunColor.setHSL(0.05, 0.9, 0.5); // Deep reddish golden hour
+    skyColor.setHSL(0.75, 0.6, 0.4); // Blue hour violet / deep blue
+    groundColor.setHSL(0.05, 0.3, 0.3);
+    ambientIntensity = 0.4;
+  } else {
+    // Night
+    sunIntensity = 0.05; // Moonlight/starlight fill
+    sunColor.set("#3a5311"); // Cool blue-green moonlight
+    skyColor.set("#0a1128");
+    groundColor.set("#050814");
+    ambientIntensity = 0.15;
+  }
+
   return {
-    ...profile,
-    // Apply DPR cap from graphics profile (exposure scaling)
-    exposure: profile.exposure * (quality === "high" ? 1.85 / 1.35 : 1),
+    sunPosition: [sunPosition.x, Math.max(sunPosition.y, -5), sunPosition.z] as [number, number, number],
+    sunIntensity,
+    sunColor,
+    skyColor,
+    groundColor,
+    ambientIntensity,
+    elevation,
   };
 }
 
 export function RoomLighting({ quality }: { quality: GraphicsQuality }) {
-  const profile = getProfile(quality);
-  const { sunPosition, sunColor, exposure, skyIntensity, skyColorStart, skyColorEnd } = profile;
+  const profile = graphicsProfiles[quality];
+  const timeHour = useExperience((state) => state.timeHour);
+  const isAutoTimeProgression = useExperience((state) => state.isAutoTimeProgression);
+  const setTimeHour = useExperience((state) => state.setTimeHour);
+  const invalidate = useThree((state) => state.invalidate);
+
+  const sunLightRef = useRef<DirectionalLight>(null);
+
+  // Handle continuous auto progression of time if enabled
+  useFrame((_, delta) => {
+    if (isAutoTimeProgression) {
+      // Advance time: 1 real second = 0.1 hours in simulation speed
+      const nextHour = (timeHour + delta * 0.2) % 24;
+      setTimeHour(nextHour);
+      invalidate();
+    }
+  });
+
+  const sunState = calculateSunState(timeHour);
+
+  useEffect(() => {
+    if (sunLightRef.current) {
+      sunLightRef.current.shadow?.needsUpdate && (sunLightRef.current.shadow.needsUpdate = true);
+    }
+    invalidate();
+  }, [timeHour, quality, invalidate]);
 
   const contactArea: [number, number] = [8.5, 7];
 
   return (
     <>
+      {/* Dynamic Sky Model */}
+      <Sky
+        distance={450000}
+        sunPosition={sunState.sunPosition}
+        inclination={0.6}
+        azimuth={0.25}
+        turbidity={timeHour > 5 && timeHour < 19 ? 8 : 2}
+        rayleigh={timeHour > 5 && timeHour < 19 ? 2 : 0.5}
+        mieCoefficient={0.005}
+        mieDirectionalG={0.8}
+      />
+
       <Environment
         files={assetUrl("environments/lebombo-1k.hdr")}
-        environmentIntensity={skyIntensity}
+        environmentIntensity={Math.max(0.1, sunState.ambientIntensity * 0.5)}
         environmentRotation={[0, -2.26, 0]}
-        // Apply sky color gradient when specified
-        skyColorStart={skyColorStart}
-        skyColorEnd={skyColorEnd}
       />
+
       <hemisphereLight
-        args={[skyColorStart || "#eff5fb", skyColorEnd || "#b5a795", 0.93]}
+        args={[sunState.skyColor.getStyle(), sunState.groundColor.getStyle(), sunState.ambientIntensity]}
       />
+
+      {/* Primary Dynamic Directional Sun Light */}
       <directionalLight
+        ref={sunLightRef}
         key={quality}
-        position={sunPosition}
-        color={sunColor}
-        intensity={profile.sunIntensity || 2.15}
+        position={sunState.sunPosition}
+        color={sunState.sunColor}
+        intensity={sunState.sunIntensity}
         castShadow
-        shadow-mapSize={[profile.sunShadowSize || profile.sunShadowSize, profile.sunShadowSize || profile.sunShadowSize]}
+        shadow-mapSize={[profile.sunShadowSize, profile.sunShadowSize]}
         shadow-camera-left={-8}
         shadow-camera-right={8}
         shadow-camera-top={7.4}
         shadow-camera-bottom={-6.2}
         shadow-camera-near={0.5}
-        shadow-camera-far={27}
+        shadow-camera-far={60}
         shadow-bias={-0.0001}
         shadow-normalBias={0.021}
-        shadow-radius={profile.sunShadowRadius || 2.5}
-        // The shadow camera is fixed. A camera orbit can reuse its world-space depth map.
-        shadow-autoUpdate={false}
-        shadow-needsUpdate
+        shadow-radius={profile.sunShadowRadius}
+        shadow-autoUpdate={isAutoTimeProgression}
       />
-      <directionalLight position={[3.8, 5.2, 4.4]} color="#f8f3ec" intensity={0.56} />
+
+      {/* Interior Ambient Fill Light */}
+      <directionalLight
+        position={[3.8, 5.2, 4.4]}
+        color="#f8f3ec"
+        intensity={timeHour < 6 || timeHour > 19 ? 0.8 : 0.3}
+      />
+
       <ContactShadows
         position={[0, 0.046, -0.3]}
         scale={contactArea}

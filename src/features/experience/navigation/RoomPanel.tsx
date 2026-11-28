@@ -1,13 +1,14 @@
 import { X } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 
-export type RoomPanelId = "help" | "views" | "graphics" | "customization";
+export type RoomPanelId = "help" | "views" | "graphics" | "customization" | "time";
 
 const titles: Record<RoomPanelId, string> = {
   help: "Navigation help",
   views: "Choose a viewpoint",
   graphics: "Graphics",
   customization: "Customization",
+  time: "Time of day",
 };
 
 export function RoomPanel({
