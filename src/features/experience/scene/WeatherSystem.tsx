@@ -64,7 +64,13 @@ export function WeatherSystem() {
     <>
       {weather === "rainy" && (
         <points ref={rainParticles} geometry={particles}>
-          <pointsMaterial size={0.05} color="#aaaaaa" transparent opacity={0.5} />
+          <pointsMaterial
+            size={0.1}
+            color="#bbddff"
+            transparent
+            opacity={0.4}
+            depthWrite={false}
+          />
         </points>
       )}
     </>
