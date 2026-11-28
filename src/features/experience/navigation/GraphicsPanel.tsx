@@ -39,6 +39,9 @@ export function GraphicsPanel({
             <option value="clear">Clear</option>
             <option value="cloudy">Cloudy</option>
             <option value="rainy">Rainy</option>
+            <option value="snowy">Snowy</option>
+            <option value="foggy">Foggy</option>
+            <option value="thunderstorm">Thunderstorm</option>
           </select>
         </label>
       </section>

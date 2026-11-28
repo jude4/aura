@@ -12,7 +12,7 @@ export const walkSpeeds = {
 
 export type WalkSpeed = keyof typeof walkSpeeds;
 
-export type WeatherCondition = "clear" | "cloudy" | "rainy";
+export type WeatherCondition = "clear" | "cloudy" | "rainy" | "snowy" | "foggy" | "thunderstorm";
 export type TimeOfDay = "sunrise" | "morning" | "midday" | "afternoon" | "sunset" | "bluehour" | "midnight";
 
 export type DesignPreset = "contemporary" | "scandinavian" | "japandi" | "industrial" | "minimalist" | "luxury";
@@ -61,6 +61,15 @@ export type ExperienceState = {
   curtainColor: string;
   setCurtainColor: (color: string) => void;
   resetCustomization: () => void;
+  // Audio state
+  masterVolume: number;
+  setMasterVolume: (volume: number) => void;
+  ambientVolume: number;
+  setAmbientVolume: (volume: number) => void;
+  sfxVolume: number;
+  setSfxVolume: (volume: number) => void;
+  muted: boolean;
+  toggleMute: () => void;
 };
 
 export const useExperience = create<ExperienceState>((set) => ({
@@ -142,4 +151,12 @@ export const useExperience = create<ExperienceState>((set) => ({
       selectedFurnitureId: null,
     });
   },
+  masterVolume: 0.8,
+  setMasterVolume: (masterVolume) => set({ masterVolume }),
+  ambientVolume: 0.7,
+  setAmbientVolume: (ambientVolume) => set({ ambientVolume }),
+  sfxVolume: 0.7,
+  setSfxVolume: (sfxVolume) => set({ sfxVolume }),
+  muted: false,
+  toggleMute: () => set((state) => ({ muted: !state.muted })),
 }));

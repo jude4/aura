@@ -7,6 +7,7 @@ import { ACESFilmicToneMapping, MathUtils, PCFShadowMap, SRGBColorSpace } from "
 
 import { Landscape } from "./Landscape";
 import { LivingRoom } from "./LivingRoom";
+import { WeatherSystem } from "./WeatherSystem";
 import { daylight, RoomLighting } from "./RoomLighting";
 import { RenderMonitor } from "./RenderMonitor";
 import type { NavigationMode } from "../store";
@@ -67,6 +68,7 @@ export default function ExperienceCanvas({
       <color attach="background" args={["#282b27"]} />
       <Suspense fallback={null}>
         <RoomLighting quality={quality} />
+        <WeatherSystem />
         <Landscape />
         <LivingRoom />
 
