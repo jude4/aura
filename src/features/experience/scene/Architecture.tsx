@@ -1,9 +1,24 @@
 import { Clone, RoundedBox, useGLTF } from "@react-three/drei";
 import { useLayoutEffect, useRef } from "react";
 import { AdditiveBlending, DoubleSide, type InstancedMesh, Matrix4, type MeshPhysicalMaterialParameters, Quaternion, Shape, Vector3 } from "three";
-
+import { useExperience } from "@/features/experience/store";
 import { assetUrl } from "@/lib/assets";
 import { GlassMaterial } from "./GlassMaterial";
+
+// ... (rest of the file)
+
+function Curtains() {
+  const curtainColor = useExperience((state) => state.curtainColor);
+  return (
+    <group>
+      {/* Curtain geometry implementation */}
+      <mesh position={[0, 3, 0]}>
+         <planeGeometry args={[6, 6]} />
+         <meshStandardMaterial color={curtainColor} transparent opacity={0.8} side={DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
 
 type Vector = [number, number, number];
 type Finish = MeshPhysicalMaterialParameters;
@@ -404,18 +419,24 @@ function Bookcase({ oak }: { oak: Finish }) {
 
 export function Architecture({ materials }: { materials: ArchitectureMaterials }) {
   const { oak, panel, concrete, travertine } = materials;
-  const ceiling = { ...panel, color: "#baad98", clearcoat: 0.06, clearcoatRoughness: 0.67 };
-  const slats = { ...panel, color: "#bfaf95" };
+  const wallColor = useExperience((state) => state.wallColor);
+  const floorColor = useExperience((state) => state.floorColor);
+
+  const customPanel = { ...panel, color: wallColor };
+  const customOak = { ...oak, color: floorColor };
+
+  const ceiling = { ...customPanel, color: "#baad98", clearcoat: 0.06, clearcoatRoughness: 0.67 };
+  const slats = { ...customPanel, color: "#bfaf95" };
   const concreteJoint = { color: "#897e70", roughness: 1 };
 
   return (
     <>
       <Block position={[0, -0.13, 0]} dimensions={[11.38, 0.22, 8.96]} finish={metal} castShadow={false} />
-      <Block position={[0, -0.046, 0]} dimensions={[11.2, 0.092, 8.8]} finish={oak} castShadow={false} />
-      <Block position={[0, 6.3, 0]} dimensions={[11.42, 0.13, 9.04]} finish={panel} castShadow={false} />
+      <Block position={[0, -0.046, 0]} dimensions={[11.2, 0.092, 8.8]} finish={customOak} castShadow={false} />
+      <Block position={[0, 6.3, 0]} dimensions={[11.42, 0.13, 9.04]} finish={customPanel} castShadow={false} />
       <RepeatedBlocks blocks={ceilingPlanks} finish={ceiling} />
       {[-4.61, -2.31, 0, 2.31, 4.61].map((x) => (
-        <Block key={x} position={[x, 6.025, 0]} dimensions={[0.196, 0.242, 8.9]} finish={panel} castShadow={false} />
+        <Block key={x} position={[x, 6.025, 0]} dimensions={[0.196, 0.242, 8.9]} finish={customPanel} castShadow={false} />
       ))}
       <group position={[-2.475, 0, -4.42]}>
         <Glazing width={6.25} bays={4} />
@@ -428,7 +449,7 @@ export function Architecture({ materials }: { materials: ArchitectureMaterials }
         <Block key={z} position={[5.497, 3.06, z]} dimensions={[0.004, 6.12, 0.009]} finish={metal} castShadow={false} />
       ))}
       <Block position={[5.502, 0.054, 0]} dimensions={[0.027, 0.108, 8.83]} finish={metal} />
-      <Block position={[5.484, 3.08, 2.82]} dimensions={[0.071, 6.16, 3.15]} finish={panel} castShadow={false} />
+      <Block position={[5.484, 3.08, 2.82]} dimensions={[0.071, 6.16, 3.15]} finish={customPanel} castShadow={false} />
       <RepeatedBlocks blocks={wallSlats} finish={slats} />
       <Block position={[3.112, 3.08, -4.44]} dimensions={[4.96, 6.16, 0.22]} finish={concrete} />
       <Block position={[0.859, 3.08, -4.286]} dimensions={[0.433, 6.16, 0.38]} finish={concrete} />
@@ -438,9 +459,10 @@ export function Architecture({ materials }: { materials: ArchitectureMaterials }
       <Block position={[4.506, 3.079, -4.293]} dimensions={[2.138, 6.151, 0.21]} finish={ceiling} />
       <RepeatedBlocks blocks={librarySlats} finish={slats} castShadow />
       <Fireplace travertine={travertine} />
-      <Bookcase oak={panel} />
+      <Bookcase oak={customPanel} />
       <Gallery oak={ceiling} />
       <Pendant />
+      <Curtains />
     </>
   );
 }

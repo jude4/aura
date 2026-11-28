@@ -30,7 +30,16 @@
 - Connect lighting and simulated smart-home devices to the scene.
 - Refine performance and accessibility across the complete experience.
 
+## Phase 6 — Interior customization
+
+- Reusable furniture and material configuration system using Zustand state.
+- Dynamic material finishes for walls, floors, sofas, chairs, and curtains.
+- Six coherent interior design presets: Contemporary, Scandinavian, Japandi, Industrial, Minimalist, Luxury Modern.
+- Minimal customization panel for selecting presets, materials, and colors.
+- Dynamic furniture rendering and configuration.
+
 ## Later work — Additional rooms and interior interactions
 
 - Author additional rooms and connect their navigation.
-- Introduce object interactions and interior material and furnishing options with session-only state.
+- Add drag/transform gizmos for direct in-scene object movement and rotation.
+

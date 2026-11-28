@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { ViewpointId } from "./scene/navigation/viewpoints";
+import { presets } from "./presets";
 
 export type NavigationMode = "guided" | "walk";
 
@@ -14,20 +15,16 @@ export type WalkSpeed = keyof typeof walkSpeeds;
 export type WeatherCondition = "clear" | "cloudy" | "rainy";
 export type TimeOfDay = "dawn" | "day" | "dusk" | "night";
 
-export const weatherConditions = {
-  clear: { label: "Clear", sunColor: "#fff3df", skyColorStart: "#eff5fb", skyColorEnd: "#b5a795" },
-  cloudy: { label: "Cloudy", sunColor: "#e0e7ef", skyColorStart: "#c8d6e5", skyColorEnd: "#8992a5" },
-  rainy: { label: "Rainy", sunColor: "#b0c4de", skyColorStart: "#a3c1e7", skyColorEnd: "#7fb3e6" },
-} as const;
+export type DesignPreset = "contemporary" | "scandinavian" | "japandi" | "industrial" | "minimalist" | "luxury";
 
-export const timeOfDayCycles = {
-  dawn: { label: "Dawn", sunPosition: [-9.5, 6.5, -8.5], sunColor: "#ff8c42", exposure: 0.9 },
-  day: { label: "Day", sunPosition: [-8.5, 5.7, -7.2], sunColor: "#fff3df", exposure: 1.025 },
-  dusk: { label: "Dusk", sunPosition: [-7.5, 4.5, -6.5], sunColor: "#ff6b6b", exposure: 1.1 },
-  night: { label: "Night", sunPosition: [-6.5, 3.0, -5.5], sunColor: "#4a90e2", exposure: 1.35 },
-} as const;
+export type FurnitureItem = {
+  id: string;
+  model: string;
+  position: [number, number, number];
+  rotation: number;
+};
 
-type ExperienceState = {
+export type ExperienceState = {
   mode: NavigationMode;
   setMode: (mode: NavigationMode) => void;
   viewpoint: ViewpointId;
@@ -41,6 +38,25 @@ type ExperienceState = {
   setWeather: (condition: WeatherCondition) => void;
   timeOfDay: TimeOfDay;
   setTimeOfDay: (period: TimeOfDay) => void;
+  // Customization
+  preset: DesignPreset;
+  applyPreset: (preset: DesignPreset) => void;
+  furniture: FurnitureItem[];
+  setFurniture: (furniture: FurnitureItem[]) => void;
+  updateFurniture: (id: string, updates: Partial<Omit<FurnitureItem, "id">>) => void;
+  selectedFurnitureId: string | null;
+  setSelectedFurnitureId: (id: string | null) => void;
+  wallColor: string;
+  setWallColor: (color: string) => void;
+  floorColor: string;
+  setFloorColor: (color: string) => void;
+  sofaColor: string;
+  setSofaColor: (color: string) => void;
+  chairColor: string;
+  setChairColor: (color: string) => void;
+  curtainColor: string;
+  setCurtainColor: (color: string) => void;
+  resetCustomization: () => void;
 };
 
 export const useExperience = create<ExperienceState>((set) => ({
@@ -63,4 +79,48 @@ export const useExperience = create<ExperienceState>((set) => ({
   setWeather: (condition) => set({ weather: condition }),
   timeOfDay: "day",
   setTimeOfDay: (period) => set({ timeOfDay: period }),
+  // Customization
+  preset: "contemporary",
+  applyPreset: (preset) => {
+    const config = presets[preset];
+    set({
+      preset,
+      wallColor: config.wallColor,
+      floorColor: config.floorColor,
+      sofaColor: config.sofaColor,
+      chairColor: config.chairColor,
+      curtainColor: config.curtainColor,
+      furniture: config.furniture,
+    });
+  },
+  furniture: presets.contemporary.furniture,
+  setFurniture: (furniture) => set({ furniture }),
+  updateFurniture: (id, updates) => set((state) => ({
+    furniture: state.furniture.map((item) => item.id === id ? { ...item, ...updates } : item),
+  })),
+  selectedFurnitureId: null,
+  setSelectedFurnitureId: (id) => set({ selectedFurnitureId: id }),
+  wallColor: presets.contemporary.wallColor,
+  setWallColor: (color) => set({ wallColor: color }),
+  floorColor: presets.contemporary.floorColor,
+  setFloorColor: (color) => set({ floorColor: color }),
+  sofaColor: presets.contemporary.sofaColor,
+  setSofaColor: (color) => set({ sofaColor: color }),
+  chairColor: presets.contemporary.chairColor,
+  setChairColor: (color) => set({ chairColor: color }),
+  curtainColor: presets.contemporary.curtainColor,
+  setCurtainColor: (color) => set({ curtainColor: color }),
+  resetCustomization: () => {
+    const config = presets.contemporary;
+    set({
+      preset: "contemporary",
+      wallColor: config.wallColor,
+      floorColor: config.floorColor,
+      sofaColor: config.sofaColor,
+      chairColor: config.chairColor,
+      curtainColor: config.curtainColor,
+      furniture: config.furniture,
+      selectedFurnitureId: null,
+    });
+  },
 }));

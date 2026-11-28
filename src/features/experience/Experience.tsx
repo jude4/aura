@@ -9,6 +9,7 @@ import { assetUrl } from "@/lib/assets";
 import { type NavigationMode, useExperience, walkSpeeds } from "./store";
 import type { WeatherCondition, TimeOfDay } from "./store";
 import { GraphicsPanel } from "./navigation/GraphicsPanel";
+import { CustomizationPanel } from "./navigation/CustomizationPanel";
 import { NavigationHelp } from "./navigation/NavigationHelp";
 import { RoomPanel, type RoomPanelId } from "./navigation/RoomPanel";
 import { TouchMovement } from "./navigation/TouchMovement";
@@ -180,6 +181,9 @@ export function Experience() {
               <button className="scene-button icon-button" type="button" aria-label="Graphics" title="Graphics" onClick={() => openPanel("graphics")}>
                 <Settings2 aria-hidden="true" size={18} />
               </button>
+              <button className="scene-button icon-button" type="button" aria-label="Customization" title="Customization" onClick={() => openPanel("customization")}>
+                <Waypoints aria-hidden="true" size={18} />
+              </button>
             </>
           )}
           <div className="brand flex items-center" aria-label="Aura">
@@ -321,6 +325,7 @@ export function Experience() {
             sample={sample}
           />
         )}
+        {panel === "customization" && <CustomizationPanel />}
       </RoomPanel>
     </main>
   );
