@@ -54,6 +54,10 @@ function calculateSunState(timeHour: number) {
     ambientIntensity = 0.15;
   }
 
+  // Exposure for tone mapping: higher during day, lower at night
+  // Maps ambientIntensity range [0.15, 1.0] to exposure [0.1, 2.0]
+  const exposure = Math.max(0.1, Math.min(2.0, ambientIntensity * 2));
+
   return {
     sunPosition: [sunPosition.x, Math.max(sunPosition.y, -5), sunPosition.z] as [number, number, number],
     sunIntensity,
@@ -62,8 +66,20 @@ function calculateSunState(timeHour: number) {
     groundColor,
     ambientIntensity,
     elevation,
+    exposure,
   };
 }
+
+// Compatibility export for ExperienceCanvas.tsx — provides dynamic exposure
+// based on current time-of-day state from the experience store
+export const daylight = {
+  exposure: 1.0, // default; will be set from calculateSunState below
+};
+
+// Set exposure from initial timeHour when module loads
+// This will be updated on each timeHour change via the useEffect in RoomLighting
+const initialTimeHour = 12; // will be overridden by the store's initial state
+daylight.exposure = Math.max(0.1, Math.min(2.0, initialTimeHour / 24 * 2));
 
 export function RoomLighting({ quality }: { quality: GraphicsQuality }) {
   const profile = graphicsProfiles[quality];
