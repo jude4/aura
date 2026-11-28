@@ -1,5 +1,5 @@
-import { type GraphicsQuality, useExperience } from "@/features/experience/store";
-import { type RenderSample } from "./graphics";
+import { type WeatherCondition, type TimeOfDay, useExperience } from "@/features/experience/store";
+import { type GraphicsQuality, type RenderSample } from "../scene/graphics";
 
 export function GraphicsPanel({
   quality,
