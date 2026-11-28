@@ -29,4 +29,14 @@ Improve the visual quality of the same living room. The material pipeline uses s
 - Provide Balanced and High graphics profiles and an on-demand diagnostics view.
 - Compare matching browser captures, verify that entry, orbit, zoom, reset, and fallback remain usable, and run lint, types, and production export checks.
 
-Later phases cover additional rooms, advanced navigation, interior customization, object interactions, weather, time-of-day controls, and simulated smart-home devices.
+## Phase 4 scope
+
+Explore the authored living room from eye height in Walk mode or move between predefined views in Guided mode.
+
+- Walk mode supports WASD and arrow keys, mouse look with pointer lock, Escape to release capture, and touch movement with drag to look.
+- Acceleration and deceleration smooth movement at the selected speed. A grounded capsule and simplified static geometry keep the player within the room and outside furniture footprints.
+- Guided hotspots and the viewpoint picker share destinations. Camera travel uses GSAP, respects reduced motion, and supports orientation controls at each stop.
+- Help describes each mode. Opening a panel clears movement and releases pointer lock.
+- Verify movement, collisions, guided transitions, touch controls, and the static build.
+
+Later phases cover additional rooms, interior customization, object interactions, weather, time-of-day controls, and simulated smart-home devices.

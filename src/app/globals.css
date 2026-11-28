@@ -263,15 +263,6 @@ a:focus-visible {
   font-size: 0.69rem;
 }
 
-.room-description .keyboard-hint,
-.residence:has(canvas:focus-visible) .pointer-hint {
-  display: none;
-}
-
-.residence:has(canvas:focus-visible) .keyboard-hint {
-  display: block;
-}
-
 @media (max-width: 42rem) {
   .entry-image {
     object-position: 63% center;
@@ -318,39 +309,6 @@ a:focus-visible {
   gap: 0.55rem;
 }
 
-.graphics {
-  position: relative;
-  pointer-events: auto;
-}
-
-.graphics summary {
-  cursor: pointer;
-  list-style: none;
-}
-
-.graphics summary::-webkit-details-marker {
-  display: none;
-}
-
-.graphics summary:focus-visible,
-.graphics select:focus-visible {
-  outline: 2px solid var(--foreground);
-  outline-offset: 4px;
-}
-
-.graphics-panel {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 0.6rem);
-  width: min(15rem, calc(100vw - 2.25rem));
-  padding: 0.9rem;
-  background: #1a221ef5;
-  border: 1px solid #f5eee34d;
-  color: var(--foreground);
-  box-shadow: 0 0.5rem 1.5rem #0d12148c;
-  font-size: 0.72rem;
-}
-
 .graphics-field,
 .graphics-stats div {
   display: flex;
@@ -374,7 +332,7 @@ a:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.graphics-panel p {
+.graphics-controls p {
   margin-top: 0.55rem;
   color: var(--muted);
   font-size: 0.65rem;
@@ -392,5 +350,133 @@ a:focus-visible {
 
   .room-description {
     flex-basis: 100%;
+  }
+}
+
+.room-tools,
+.navigation-modes,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+}
+
+.room-tools {
+  gap: 0.55rem;
+}
+
+.room-tools .brand {
+  margin-left: 0.6rem;
+}
+
+.navigation-modes {
+  gap: 0;
+}
+
+.navigation-modes .scene-button {
+  display: inline-flex;
+  align-items: center;
+}
+
+.navigation-modes .scene-button + .scene-button {
+  border-inline-start: 0;
+}
+
+.scene-button[aria-pressed="true"],
+.room-views .scene-button[aria-current="true"] {
+  background: #e5c898;
+  border-color: #e5c898;
+  color: #252119;
+}
+
+.icon-button {
+  justify-content: center;
+  min-width: 44px;
+}
+
+.room-panel {
+  position: fixed;
+  inset: 0;
+  width: min(27rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid #f5eee348;
+  background: #19231ff5;
+  color: var(--foreground);
+  box-shadow: 0 1rem 5rem #0a100e83;
+}
+
+.room-panel::backdrop {
+  background: #10171491;
+}
+
+.room-panel-content {
+  padding: 1.25rem;
+}
+
+.room-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.room-panel-header h2 {
+  font: 500 2.05rem / 1 var(--serif);
+}
+
+.room-panel select:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 4px;
+}
+
+.navigation-help,
+.room-views,
+.graphics-controls {
+  display: grid;
+  gap: 0.85rem;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.navigation-help h3 {
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.navigation-help p + p {
+  margin-top: 0.4rem;
+}
+
+.room-views {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.room-views .scene-button {
+  width: 100%;
+  padding: 0.65rem;
+}
+
+.walk-touch {
+  position: absolute;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: 7.75rem;
+  pointer-events: none;
+}
+
+@media (max-width: 33rem) {
+  .room-tools .brand span {
+    display: none;
+  }
+
+  .room-tools .brand {
+    margin-left: 0.18rem;
+  }
+
+  .scene-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 }

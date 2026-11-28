@@ -1,116 +1,53 @@
 "use client";
 
-import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
+import { PerspectiveCamera } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { type ComponentRef, Suspense, useEffect, useRef } from "react";
-import { ACESFilmicToneMapping, MathUtils, PCFShadowMap, Spherical, SRGBColorSpace, Vector3 } from "three";
+import { lazy, Suspense, useEffect } from "react";
+import { ACESFilmicToneMapping, MathUtils, PCFShadowMap, SRGBColorSpace } from "three";
 
 import { Landscape } from "./Landscape";
 import { LivingRoom } from "./LivingRoom";
 import { daylight, RoomLighting } from "./RoomLighting";
 import { RenderMonitor } from "./RenderMonitor";
+import type { NavigationMode } from "../store";
+import { Guided } from "./navigation/Guided";
+import type { ViewpointId } from "./navigation/viewpoints";
 import { graphicsProfiles, type GraphicsQuality, type RenderSample } from "./graphics";
 
 const cameraPosition: [number, number, number] = [3.25, 2.1, 4.7];
-const cameraTarget: [number, number, number] = [0.05, 2.16, -1.5];
+const FirstPerson = lazy(() => import("./navigation/FirstPerson").then((module) => ({ default: module.FirstPerson })));
 
 function SceneReady({ onReady }: { onReady: () => void }) {
   useEffect(onReady, [onReady]);
   return null;
 }
 
-function RoomCamera({ resetToken }: { resetToken: number }) {
-  const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const activeCamera = useThree((state) => state.camera);
-  const renderer = useThree((state) => state.gl);
-  const invalidate = useThree((state) => state.invalidate);
+function RoomLens() {
   const aspect = useThree((state) => state.size.width / state.size.height);
   const portraitFov = 2 * Math.atan(Math.tan(MathUtils.degToRad(20)) / aspect);
   const fov = MathUtils.clamp(MathUtils.radToDeg(portraitFov), 57, 78);
 
-  useEffect(() => {
-    const canvas = renderer.domElement;
-    canvas.setAttribute("tabindex", "0");
-    canvas.setAttribute("aria-label", "3D room. Use arrow keys to orbit, plus and minus to zoom.");
-
-    function handleKeyDown(event: KeyboardEvent) {
-      const controls = controlsRef.current;
-      if (!controls || event.altKey || event.ctrlKey || event.metaKey) return;
-
-      const offset = new Vector3().subVectors(controls.object.position, controls.target);
-      const orbit = new Spherical().setFromVector3(offset);
-
-      switch (event.key) {
-        case "ArrowLeft": orbit.theta += 0.065; break;
-        case "ArrowRight": orbit.theta -= 0.065; break;
-        case "ArrowUp": orbit.phi += 0.055; break;
-        case "ArrowDown": orbit.phi -= 0.055; break;
-        case "+":
-        case "=": orbit.radius -= 0.4; break;
-        case "-": orbit.radius += 0.4; break;
-        default: return;
-      }
-
-      event.preventDefault();
-      controls.object.position.copy(controls.target).add(offset.setFromSpherical(orbit));
-      controls.update();
-      invalidate();
-    }
-
-    canvas.addEventListener("keydown", handleKeyDown);
-    return () => canvas.removeEventListener("keydown", handleKeyDown);
-  }, [invalidate, renderer]);
-
-  useEffect(() => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-
-    // Clear unfinished pointer easing before restoring the authored pose.
-    controls.enableDamping = false;
-    controls.update();
-    controls.target.set(...cameraTarget);
-    controls.object.position.set(...cameraPosition);
-    controls.enableDamping = true;
-    controls.update();
-    invalidate();
-  }, [activeCamera, invalidate, resetToken]);
-
-  return (
-    <>
-      <PerspectiveCamera
-        makeDefault
-        position={cameraPosition}
-        near={0.05}
-        far={120}
-        fov={fov}
-      />
-      <OrbitControls
-        ref={controlsRef}
-        target={cameraTarget}
-        enablePan={false}
-        enableDamping
-        dampingFactor={0.13}
-        rotateSpeed={0.56}
-        zoomSpeed={0.66}
-        minDistance={4.9}
-        maxDistance={7.6}
-        minAzimuthAngle={0.22}
-        maxAzimuthAngle={0.79}
-        minPolarAngle={1.36}
-        maxPolarAngle={1.68}
-      />
-    </>
-  );
+  return <PerspectiveCamera makeDefault position={cameraPosition} near={0.05} far={120} fov={fov} />;
 }
 
 type ExperienceCanvasProps = {
   resetToken: number;
   quality: GraphicsQuality;
+  mode: NavigationMode;
+  paused: boolean;
+  viewpoint: ViewpointId;
+  viewpointRevision: number;
+  onViewpointChange: (viewpoint: ViewpointId) => void;
+  speed: number;
+  touchMove: { x: number; y: number };
   onSample?: (sample: RenderSample) => void;
   onReady: () => void;
 };
 
-export default function ExperienceCanvas({ resetToken, quality, onSample, onReady }: ExperienceCanvasProps) {
+export default function ExperienceCanvas({
+  resetToken, quality, mode, paused, viewpoint, viewpointRevision, onViewpointChange,
+  speed, touchMove, onSample, onReady,
+}: ExperienceCanvasProps) {
   const profile = graphicsProfiles[quality];
   return (
     <Canvas
@@ -133,7 +70,20 @@ export default function ExperienceCanvas({ resetToken, quality, onSample, onRead
         <Landscape />
         <LivingRoom />
 
-        <RoomCamera resetToken={resetToken} />
+        <RoomLens />
+        {mode === "guided" ? (
+          <Guided
+            paused={paused}
+            resetToken={resetToken}
+            viewpoint={viewpoint}
+            viewpointRevision={viewpointRevision}
+            onViewpointChange={onViewpointChange}
+          />
+        ) : (
+          <Suspense fallback={null}>
+            <FirstPerson paused={paused} resetToken={resetToken} speed={speed} touchMove={touchMove} />
+          </Suspense>
+        )}
         <SceneReady onReady={onReady} />
         {onSample && <RenderMonitor key={quality} onSample={onSample} />}
       </Suspense>

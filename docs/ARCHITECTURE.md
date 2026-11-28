@@ -5,8 +5,10 @@
 | Location | Responsibility |
 | --- | --- |
 | `src/app/` | Static routes for `/` and `/living-room/`, metadata, and shared Tailwind styles |
-| `src/features/experience/` | Entry, in-room interface, animation, and camera reset store |
+| `src/features/experience/` | Entry, in-room interface, and camera reset store |
 | `src/features/experience/scene/` | React Three Fiber canvas, camera controls, lighting, living room architecture, furnishings, and landscape |
+| `src/features/experience/scene/navigation/` | First-person controller, collision geometry, guided viewpoints, and camera transitions |
+| `src/features/experience/navigation/` | Touch movement controls |
 | `src/lib/assets.ts` | URL resolution for files under `public/assets` |
 | `scripts/blender/` | Python source for the original modeled furnishings |
 | `public/assets/` | Static assets delivered with the export |
@@ -16,9 +18,17 @@
 
 The App Router exports `/` and `/living-room/` as separate static pages. `Entry.tsx` links to the room, and `Experience.tsx` links back to the entry. Visitors can open or reload the room directly. GSAP animates the entry interface with reduced-motion support, and Lucide supplies interface icons. Tailwind and shared styles handle layout and presentation.
 
-The scene loads on the client. The room page displays a captured render of the opening viewpoint while it loads. If the renderer fails, the still remains visible with a status message and alternate text. React Three Fiber connects React to the Three.js renderer, and Drei provides orbit controls. `ExperienceCanvas.tsx` owns the perspective camera and renderer configuration. Orbit and zoom bounds keep the camera within useful living room viewpoints.
+The scene loads on the client. The room page displays a captured render of the opening viewpoint while it loads. If the renderer fails, the still remains visible with a status message and alternate text. React Three Fiber connects React to the Three.js renderer. `ExperienceCanvas.tsx` owns the perspective camera and renderer configuration.
 
-The Zustand store in `src/features/experience/store.ts` supplies the camera reset signal. Reset and room reload both restore the authored starting view. Continuous camera motion stays in the scene, where it can update without rerendering the interface.
+The Zustand store in `src/features/experience/store.ts` holds the active mode, selected viewpoint, walking speed, and camera reset signal. The room opens in Guided mode at the authored overview. Reset restores the current mode's starting viewpoint. Continuous camera motion stays in the scene, where it can update without rerendering the interface.
+
+## Navigation and physics
+
+Guided and Walk modes use the same perspective camera. Guided mode uses predefined positions and orientations for the overview, lounge, alpine window, and hearth and library. Hotspots and the viewpoint picker select the same destinations. A frame-driven GSAP tween moves the camera through the clear front aisle. The reduced-motion preference applies the destination immediately.
+
+Walk mode loads React Three Rapier 2.2 on first use and runs a position-based kinematic capsule at a fixed 60 Hz timestep. The controller accelerates toward the selected walk speed, decelerates when input stops, and resolves its requested motion against the room colliders. Gravity and ground snapping stabilize the camera at an eye height of approximately 1.67 m. Fixed colliders follow the floor edge, walls, glazing, and furniture footprints. The separate collision geometry keeps movement independent of the render meshes' detail level. `npm test` exercises this collider layout and movement math through the same Rapier engine.
+
+Keyboard, captured mouse look, and touch controls feed the active camera controller. The UI owns the pause signal for open panels. Pausing clears movement input, exits pointer lock, and requires fresh input after the panel closes. Canvas focus keeps keyboard navigation separate from DOM form controls.
 
 ## Living room
 

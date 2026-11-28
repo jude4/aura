@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-11-28 — Phase 4 navigation and physics
+
+- Added React Three Rapier 2.2.0 with a fixed 60 Hz kinematic capsule. Walk mode uses a roughly 1.67 m eye height, gravity and ground snapping, three movement speeds, keyboard or touch movement, and mouse lock or drag-look.
+- Added four Guided viewpoints, accessible scene markers, and GSAP travel through the front aisle. Reduced motion applies destinations immediately. Help, Views, and Graphics pause navigation and release mouse capture.
+- Passed all 16 `npm test` cases in Rapier 0.19.2. The tests cover grounded height, acceleration and stopping, sliding along a wall, and continuous clearance from glazing, containment boundaries, seating, the table, planters, hearth and bookcase.
+- Passed `npm run lint`, `npm run typecheck`, and `npm run build`. Chromium loaded both routes from the production export and passed menu and marker navigation, guided camera travel, keyboard look, WASD and arrow movement, camera reset in both modes, mouse look, Escape and Help release, panel pause, speed selection, Graphics, and return to entry.
+- At 390 × 844, checked the touch controls, reduced-motion guided navigation, and help overlay. Verified that disabling WebGL displays the still preview.
+
 ## 2026-11-27 — Phase 3 rendering and visual quality
 
 - Compared matched 1440 × 900 Chromium renders from Phase 2 and Phase 3. Replaced the pink dawn reflections with the neutral-warm Lebombo indoor HDRI, tuned exposure and sunlight, and kept the alpine view clear through angle-dependent glass reflections. The ceiling reads brighter, the stone and linen are less pink, and the marble tabletop and leather show more distinct surface detail.

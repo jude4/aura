@@ -1,0 +1,41 @@
+.pad {
+  display: grid;
+  grid-template: repeat(3, 44px) / repeat(3, 44px);
+  gap: 3px;
+  width: max-content;
+  pointer-events: none;
+}
+
+.direction {
+  display: grid;
+  place-items: center;
+  border: 1px solid #f7f1e566;
+  border-radius: 6px;
+  background: #15231cea;
+  color: var(--foreground, #f7f1e5);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.direction:active {
+  color: #282218;
+  background: var(--accent, #dfba82);
+  border-color: var(--accent, #dfba82);
+}
+
+.direction svg {
+  pointer-events: none;
+}
+
+.direction:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.forward { grid-area: 1 / 2; }
+.left { grid-area: 2 / 1; }
+.right { grid-area: 2 / 3; }
+.back { grid-area: 3 / 2; }

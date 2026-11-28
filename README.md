@@ -1,6 +1,6 @@
 # AURA
 
-AURA is a static, immersive web experience set in a contemporary alpine residence. The double-height living room looks out across an alpine landscape through panoramic glazing. Phase 3 refines its real-time materials, lighting, and shadows.
+AURA is a static, immersive web experience set in a contemporary alpine residence. The double-height living room looks out across an alpine landscape through panoramic glazing. Phase 4 adds first-person walking and a guided tour.
 
 ## Run locally
 
@@ -11,13 +11,21 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000` and select **Explore the living room**, or go directly to `http://localhost:3000/living-room/`. Drag to orbit and use the mouse wheel or a two-finger pinch to zoom. Focus the room with Tab and use the arrow keys to orbit and + or − to zoom. **Reset view** restores the original camera. The page shows a still rendered from the scene during loading or when interactive 3D is unavailable. Interactive viewing requires WebGL 2.
+Open `http://localhost:3000` and select **Explore the living room**, or go directly to `http://localhost:3000/living-room/`. The page shows a still rendered from the scene during loading or when interactive 3D is unavailable. Interactive viewing requires WebGL 2.
+
+## Explore the room
+
+- **Guided** opens at the room overview. Select an on-scene hotspot or open **Views** for Overview, Lounge, Alpine window, and Hearth and library. Drag or focus the canvas with Tab and use the arrow keys to look around. Scroll, pinch, or press `+` or `−` to zoom.
+- **Walk** puts the camera at eye height. Focus the canvas with Tab and move with `W`, `A`, `S`, `D` or the arrow keys. Select **Lock mouse** for free look. Press `Esc` to release it or `H` to open help. Drag the scene to look with the mouse or a touch gesture. On touch screens, hold a direction on the movement pad to walk.
+
+**Navigation help** lists the controls and offers Relaxed (0.95 m/s), Standard (1.5 m/s), and Brisk (2.15 m/s) walking speeds. Opening a panel pauses navigation and releases mouse capture. **Reset view** returns to the current mode's starting viewpoint.
 
 Open **Graphics** to choose Balanced or High and inspect render size, draw calls, and triangles. The panel briefly samples frame rate when opened or when quality changes. Balanced is the default each time the room opens. Both profiles render on demand so the scene can rest while idle.
 
 ## Verify and deploy
 
 ```sh
+npm test
 npm run lint
 npm run typecheck
 npm run build
