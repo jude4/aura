@@ -24,6 +24,8 @@ export type FurnitureItem = {
   rotation: number;
 };
 
+export type SmartHomeMode = "morning" | "relaxation" | "movie-night" | "focus" | "evening" | "sleep";
+
 export type ExperienceState = {
   mode: NavigationMode;
   setMode: (mode: NavigationMode) => void;
@@ -70,6 +72,27 @@ export type ExperienceState = {
   setSfxVolume: (volume: number) => void;
   muted: boolean;
   toggleMute: () => void;
+  // Smart Home Devices
+  livingRoomLightsOn: boolean;
+  setLivingRoomLightsOn: (on: boolean) => void;
+  livingRoomLightsIntensity: number;
+  setLivingRoomLightsIntensity: (intensity: number) => void;
+  livingRoomLightsColorTemp: number; // 2000-6500K
+  setLivingRoomLightsColorTemp: (temp: number) => void;
+  curtainsOpen: boolean;
+  setCurtainsOpen: (open: boolean) => void;
+  fireplaceOn: boolean;
+  setFireplaceOn: (on: boolean) => void;
+  fireplaceIntensity: number;
+  setFireplaceIntensity: (intensity: number) => void;
+  televisionOn: boolean;
+  setTelevisionOn: (on: boolean) => void;
+  // Thermostat simulation
+  thermostatTemperature: number;
+  setThermostatTemperature: (temp: number) => void;
+  thermostatMode: "heat" | "cool" | "off";
+  setThermostatMode: (mode: "heat" | "cool" | "off") => void;
+  applySmartHomeMode: (mode: SmartHomeMode) => void;
 };
 
 export const useExperience = create<ExperienceState>((set) => ({
@@ -159,4 +182,45 @@ export const useExperience = create<ExperienceState>((set) => ({
   setSfxVolume: (sfxVolume) => set({ sfxVolume }),
   muted: false,
   toggleMute: () => set((state) => ({ muted: !state.muted })),
+  // Smart Home Devices
+  livingRoomLightsOn: false,
+  setLivingRoomLightsOn: (on) => set({ livingRoomLightsOn: on }),
+  livingRoomLightsIntensity: 0.5,
+  setLivingRoomLightsIntensity: (intensity) => set({ livingRoomLightsIntensity: intensity }),
+  livingRoomLightsColorTemp: 3500,
+  setLivingRoomLightsColorTemp: (temp) => set({ livingRoomLightsColorTemp: temp }),
+  curtainsOpen: true,
+  setCurtainsOpen: (open) => set({ curtainsOpen: open }),
+  fireplaceOn: false,
+  setFireplaceOn: (on) => set({ fireplaceOn: on }),
+  fireplaceIntensity: 0.3,
+  setFireplaceIntensity: (intensity) => set({ fireplaceIntensity: intensity }),
+  televisionOn: false,
+  setTelevisionOn: (on) => set({ televisionOn: on }),
+  thermostatTemperature: 22,
+  setThermostatTemperature: (temp) => set({ thermostatTemperature: temp }),
+  thermostatMode: "off",
+  setThermostatMode: (mode) => set({ thermostatMode: mode }),
+  applySmartHomeMode: (mode) => {
+    switch (mode) {
+      case "morning":
+        set({ livingRoomLightsOn: true, livingRoomLightsIntensity: 0.8, livingRoomLightsColorTemp: 5500, curtainsOpen: false, thermostatTemperature: 22, thermostatMode: "heat", fireplaceOn: false, fireplaceIntensity: 0, televisionOn: false });
+        break;
+      case "relaxation":
+        set({ livingRoomLightsOn: true, livingRoomLightsIntensity: 0.4, livingRoomLightsColorTemp: 3000, curtainsOpen: true, thermostatTemperature: 21, thermostatMode: "off", fireplaceOn: true, fireplaceIntensity: 0.5, televisionOn: false });
+        break;
+      case "movie-night":
+        set({ livingRoomLightsOn: false, livingRoomLightsIntensity: 0, livingRoomLightsColorTemp: 3000, curtainsOpen: true, thermostatTemperature: 20, thermostatMode: "off", fireplaceOn: false, fireplaceIntensity: 0, televisionOn: true });
+        break;
+      case "focus":
+        set({ livingRoomLightsOn: true, livingRoomLightsIntensity: 0.9, livingRoomLightsColorTemp: 6000, curtainsOpen: true, thermostatTemperature: 20, thermostatMode: "off", fireplaceOn: false, fireplaceIntensity: 0, televisionOn: false });
+        break;
+      case "evening":
+        set({ livingRoomLightsOn: true, livingRoomLightsIntensity: 0.5, livingRoomLightsColorTemp: 2700, curtainsOpen: true, thermostatTemperature: 21, thermostatMode: "off", fireplaceOn: true, fireplaceIntensity: 0.3, televisionOn: true });
+        break;
+      case "sleep":
+        set({ livingRoomLightsOn: false, livingRoomLightsIntensity: 0, livingRoomLightsColorTemp: 2000, curtainsOpen: false, thermostatTemperature: 19, thermostatMode: "off", fireplaceOn: false, fireplaceIntensity: 0, televisionOn: false });
+        break;
+    }
+  },
 }));
